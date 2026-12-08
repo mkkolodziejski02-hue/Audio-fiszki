@@ -1,31 +1,28 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2fb67c">
+<meta name="theme-color" content="#1f1f1f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fiszki Audio">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Fiszki Audio</title>
 <style>
-/* Układ: jedna kolumna max 560px, pasek kart u dołu, lekcja na pełnym ekranie. Styl: grube zaokrąglone kafle z dolną krawędzią, żywa zieleń i błękit. */
+/* Układ: jedna kolumna max 560px, pływający pasek dolny, ekran talii z poziomami 1–7. Styl: grafitowe tło, okrągłe przyciski, kolor talii jako akcent. */
 :root{
-  --bg:#ffffff;--surface:#ffffff;--fg:#3c3c3c;--muted:#777777;--line:#e5e5e5;--track:#e5e5e5;
-  --green:#2fb67c;--green-d:#1f9362;--green-t:#d6f5e6;--ink-green:#1b8a5a;
-  --blue:#1cb0f6;--blue-d:#1899d6;--blue-t:#ddf4ff;--ink-blue:#1899d6;
-  --red:#ff4b4b;--red-d:#ea2b2b;--red-t:#ffdfe0;--ink-red:#ea2b2b;
-  --yellow:#ffc800;--orange:#ff9600;--on:#ffffff;--ghost-d:#e5e5e5;--overlay:rgba(0,0,0,.45);
-  --font:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#1f1f1f;--surface:#2e2e2e;--surface2:#262626;--line:#3c3c3c;--fg:#f4f4f4;--muted:#a4a4a4;--track:#454545;
+  --accent:#6b9440;--on:#ffffff;--blue:#4aa3f0;--pink:#f0539b;--pink2:#d63b86;--red:#e5372f;
+  --overlay:rgba(0,0,0,.62);--avatar:#d9e8ff;--avatar-ink:#2b4f8a;
+  --font:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#131f24;--surface:#1f2c34;--fg:#f1f7fb;--muted:#9bb0bb;--line:#37464f;--track:#37464f;
-  --green-t:#1b3a2e;--ink-green:#5fd6a0;--blue-t:#173646;--ink-blue:#49c0f8;--red-t:#42222a;--ink-red:#ff7878;
-  --ghost-d:#37464f;--overlay:rgba(0,0,0,.65);color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#131f24;--surface:#1f2c34;--fg:#f1f7fb;--muted:#9bb0bb;--line:#37464f;--track:#37464f;
-  --green-t:#1b3a2e;--ink-green:#5fd6a0;--blue-t:#173646;--ink-blue:#49c0f8;--red-t:#42222a;--ink-red:#ff7878;
-  --ghost-d:#37464f;--overlay:rgba(0,0,0,.65);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#f2f2ef;--surface:#ffffff;--surface2:#e9e9e5;--line:#d9d9d4;--fg:#1c1c1c;--muted:#68685f;--track:#d6d6d0;
+  --accent:#5c8a30;--blue:#1f7fd0;--overlay:rgba(0,0,0,.4);color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f2f2ef;--surface:#ffffff;--surface2:#e9e9e5;--line:#d9d9d4;--fg:#1c1c1c;--muted:#68685f;--track:#d6d6d0;
+  --accent:#5c8a30;--blue:#1f7fd0;--overlay:rgba(0,0,0,.4);color-scheme:light}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -33,111 +30,159 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   -webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .shell{height:100%;display:flex;flex-direction:column}
-.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-block:14px 20px}
-.wrap{max-width:560px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:16px}
-.muted{color:var(--muted)}.ink-green{color:var(--ink-green)}
-h1,h2,h3{margin:0;text-wrap:balance}
-h2{font-size:1.25rem;font-weight:800}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-block:12px 18px}
+.wrap{max-width:560px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:18px}
 .row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.grow{flex:1;min-width:0}
 .wrapx{display:flex;flex-wrap:wrap;gap:10px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.logo{font-size:1.5rem;font-weight:900;color:var(--green);letter-spacing:-.01em}
-.back{border:0;background:none;padding:6px 8px 6px 0;font-weight:800;color:var(--muted);font-size:1rem;cursor:pointer}
-.pill{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:6px 12px;border-radius:99px;border:2px solid var(--line);background:var(--surface)}
-.pill svg{width:20px;height:20px}
-.chip{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--blue-t);color:var(--ink-blue)}
-.chip.g{background:var(--green-t);color:var(--ink-green)}.chip.r{background:var(--red-t);color:var(--ink-red)}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+h2{font-size:1.2rem;font-weight:700}
+.muted,.sub{color:var(--muted)}.sub{font-size:.88rem}
+.cap{font-size:.95rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding-left:4px}
+.cap b{color:var(--blue)}
 
-.tile{background:var(--surface);border:2px solid var(--line);border-bottom-width:4px;border-radius:20px;padding:16px}
-button.tile{width:100%;text-align:left;cursor:pointer}
-button.tile:active{transform:translateY(2px);border-bottom-width:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;padding:14px 20px;
-  font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:.95rem;cursor:pointer;color:var(--on);
-  background:var(--green);box-shadow:0 4px 0 var(--green-d);transition:transform .06s,box-shadow .06s}
-.btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--green-d)}
-.btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blue-d)}.btn.blue:active{box-shadow:0 0 0 var(--blue-d)}
-.btn.red{background:var(--red);box-shadow:0 4px 0 var(--red-d)}.btn.red:active{box-shadow:0 0 0 var(--red-d)}
-.btn.ghost{background:var(--surface);color:var(--ink-blue);border:2px solid var(--line);box-shadow:0 4px 0 var(--ghost-d);padding:12px 18px}
-.btn.ghost.danger{color:var(--ink-red)}
-.btn.ghost:active{box-shadow:0 0 0 var(--ghost-d)}
-.btn.block{width:100%}.btn svg{width:22px;height:22px;flex:none}
-.btn.small{padding:9px 14px;font-size:.8rem;border-radius:13px}
-.btn[disabled]{background:var(--track);color:var(--muted);box-shadow:0 4px 0 var(--ghost-d);cursor:default}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* przyciski */
+.circ{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;flex:none;color:var(--fg)}
+.circ svg{width:24px;height:24px}
+.circ:active{transform:scale(.94)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:16px 22px;font-weight:700;font-size:1rem;color:var(--on);background:var(--dc,var(--accent));transition:transform .08s,opacity .15s}
+.btn:active{transform:scale(.98)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.red{background:var(--red)}
+.btn.danger{color:#ff7a74}
+.btn.block{width:100%}.btn.small{padding:10px 16px;font-size:.88rem}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px}
+.set{display:flex;flex-direction:column;gap:12px}.set h3{font-size:1.05rem;font-weight:700}
+.chip{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.chip.dc{background:var(--dc);color:#fff}
 
-.hero{display:flex;flex-direction:column;gap:12px}
-.big{font-size:3.2rem;font-weight:900;line-height:1;color:var(--ink-green)}
-.bar{height:16px;border-radius:99px;background:var(--track);overflow:hidden;position:relative}
-.bar>i{display:block;height:100%;border-radius:99px;background:var(--green);width:0;transition:width .25s;position:relative}
-.bar>i::after{content:"";position:absolute;left:8px;right:8px;top:4px;height:4px;border-radius:4px;background:rgba(255,255,255,.35)}
-.bar.blue>i{background:var(--blue)}
-.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;height:96px}
-.boxes div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:.75rem;font-weight:800;color:var(--muted)}
-.boxes i{display:block;width:100%;border-radius:10px 10px 4px 4px;background:var(--blue);min-height:8px}
-.boxes div:nth-child(5) i{background:var(--green)}
-.boxes b{color:var(--fg);font-size:.95rem}
-.deckrow{display:flex;align-items:center;gap:14px}
-.ico{width:48px;height:48px;border-radius:14px;background:var(--blue-t);color:var(--ink-blue);display:grid;place-items:center;font-weight:900;font-size:1rem;flex:none;text-transform:uppercase}
-.deckrow b{display:block;font-size:1.05rem;overflow-wrap:anywhere}
-.cardrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:2px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
-.cardrow:first-child{border-top:0}
-.cardrow .t{flex:1;min-width:0;overflow-wrap:anywhere}.cardrow .t b{display:block}
-.dots{display:flex;gap:3px;flex:none}.dots i{width:8px;height:8px;border-radius:50%;background:var(--track)}.dots i.on{background:var(--green)}
-.empty{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:24px 16px}
-.empty h2{font-size:1.4rem}
+/* ekran startowy */
+.hello{display:flex;align-items:center;gap:14px}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--avatar);color:var(--avatar-ink);display:grid;place-items:center;flex:none}
+.avatar svg{width:30px;height:30px}
+.hello small{display:block;color:var(--muted);font-size:.88rem}.hello b{font-size:1.45rem;font-weight:600}
+.streak{display:inline-flex;align-items:center;gap:6px;height:56px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+.streak svg{width:22px;height:22px}
+.banner{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px;background:linear-gradient(120deg,var(--pink),var(--pink2));color:#fff;display:flex;flex-direction:column;gap:14px;align-items:flex-start;min-height:150px}
+.banner h2{font-size:1.5rem;font-weight:700;max-width:70%}
+.banner p{margin:0;opacity:.92;max-width:70%;font-size:.95rem}
+.banner .art{position:absolute;right:-6px;bottom:-14px;width:150px;height:150px;opacity:.95}
+.pillw{border:0;border-radius:99px;background:#fff;color:var(--pink2);font-weight:700;padding:12px 20px;font-size:1rem}
+.deck{width:100%;text-align:left;border:1px solid var(--line);border-left:5px solid var(--dc);border-radius:22px;background:var(--surface);padding:20px 18px 16px;display:flex;flex-direction:column;gap:14px}
+.deck:active{transform:scale(.99)}
+.dt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dt b{font-size:1.2rem;font-weight:600;overflow-wrap:anywhere}
+.dm{display:flex;align-items:center;gap:8px;color:var(--fg);border-top:1px solid var(--line);padding-top:14px;font-size:1.05rem}
+.dm svg{width:22px;height:22px;color:var(--dc)}.dm i{font-style:normal;color:var(--dc);font-weight:700}
+.ring{flex:none;color:var(--fg)}
+.empty{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:26px 18px}
 
-.tabs{display:flex;gap:6px;border-top:2px solid var(--line);padding:8px 0 10px;max-width:560px;width:100%;margin:0 auto}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid transparent;background:none;border-radius:14px;padding:6px 4px;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);cursor:pointer}
-.tabs button svg{width:28px;height:28px}
-.tabs button.on{color:var(--ink-blue);background:var(--blue-t);border-color:var(--blue)}
+/* pływający pasek */
+.nav{padding:6px 0 max(6px,env(safe-area-inset-bottom,0px));max-width:560px;width:100%;margin:0 auto}
+.nav>div{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:34px;padding:7px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;border-radius:28px;padding:9px 4px;font-size:.82rem;font-weight:500;color:var(--muted)}
+.nav button svg{width:26px;height:26px}
+.nav button.on{background:var(--bg);color:var(--blue)}
 
-label.f span{text-transform:none;letter-spacing:0;color:var(--fg)}
-label.f{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-input[type=text],select,textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);font-weight:600;text-transform:none;letter-spacing:0;color:var(--fg)}
+/* ekran talii */
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dtop .circ{width:52px;height:52px}
+.dpill{display:flex;align-items:center;gap:8px;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:0 14px 0 5px;font-size:1rem;font-weight:500;white-space:nowrap;min-width:0}
+.dpill svg.ic{width:22px;height:22px;color:var(--dc)}.dpill i{font-style:normal;color:var(--dc);font-weight:700}
+.hr{height:1px;background:var(--line);border:0;margin:0}
+.lvrow{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.lvc{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.lvn{font-size:1rem;color:var(--fg)}
+.lv{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:16px;height:54px;padding:0;font-size:.95rem;font-weight:500;color:var(--fg);display:grid;place-items:center}
+.lv svg{width:24px;height:24px}
+.lv.on{background:var(--dc);border-color:var(--dc);color:#fff}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;margin-inline:-2px;padding-inline:2px}
+.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center}
+.big{width:100%;border:0;border-radius:99px;padding:20px 16px;font-size:1.25rem;font-weight:700;color:#fff;background:var(--dc);display:flex;align-items:center;justify-content:center;gap:10px}
+.big svg{width:26px;height:26px}
+.big.alt{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.big[disabled]{opacity:.4;pointer-events:none}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:-6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--track)}.dots i.on{background:var(--dc)}
+.sechead{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 6px;font-size:1.05rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg)}
+.sechead svg{width:20px;height:20px;transition:transform .2s}.sechead.closed svg{transform:rotate(-90deg)}
+.listbox{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.inp,input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-radius:16px;padding:13px 15px;background:var(--surface2);font-weight:500;color:var(--fg)}
 textarea{min-height:150px;resize:vertical;line-height:1.4}
-input[type=range]{width:100%;accent-color:var(--green);height:32px}
-.seg{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden}
-.seg button{flex:1;border:0;background:var(--surface);padding:10px 6px;font-weight:800;font-size:.85rem;cursor:pointer;color:var(--muted)}
-.seg button+button{border-left:2px solid var(--line)}
-.seg button.on{background:var(--blue-t);color:var(--ink-blue)}
-.set{display:flex;flex-direction:column;gap:10px}
-.set h3{font-size:1rem;font-weight:800}
-.sub{font-size:.85rem;color:var(--muted)}
-.ex{display:flex;flex-wrap:wrap;gap:8px}.ex span{background:var(--blue-t);color:var(--ink-blue);border-radius:10px;padding:4px 10px;font-weight:700;font-size:.85rem}
-.prev{font-size:.9rem;display:flex;flex-direction:column;gap:6px}
-.prev div{display:flex;gap:8px;overflow-wrap:anywhere}.prev b{flex:1}.prev span{flex:1;color:var(--muted)}
-.check{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
-.check input{width:24px;height:24px;accent-color:var(--green)}
+.crow{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid transparent;border-radius:16px;padding:12px 12px 12px 16px;min-height:60px}
+.crow.pk{border-color:var(--dc);box-shadow:inset 0 0 0 1px var(--dc)}
+.ct{flex:1;min-width:0;display:flex;flex-direction:column}
+.ct b,.ct small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.ct small{color:var(--muted);font-size:.82rem}
+.ed{border:0;background:none;color:var(--muted);width:34px;height:34px;padding:0;display:grid;place-items:center}.ed svg{width:18px;height:18px}
+.badge{flex:none;width:48px;height:48px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:1.15rem;font-weight:500}
+.badge.bad{color:var(--pink)}
+.pickinfo{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--muted);padding:0 6px}
+.pickinfo button{border:0;background:none;color:var(--blue);font-weight:600}
 
+/* formularze */
+label.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:.85rem;color:var(--muted)}
+label.f span.val{color:var(--fg);float:right}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.seg{display:flex;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface2)}
+.seg button{flex:1;border:0;background:none;padding:11px 6px;font-weight:600;font-size:.88rem;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+.ex{display:flex;flex-wrap:wrap;gap:8px}.ex span{background:var(--surface2);border-radius:10px;padding:5px 11px;font-weight:600;font-size:.85rem}
+.check{display:flex;align-items:center;gap:10px;font-weight:500}
+.opt{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:15px 16px}
+.opt b{font-weight:600}.opt small{color:var(--muted)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent;background:var(--c);padding:0}.sw.on{border-color:var(--fg)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats .tile{padding:16px;display:flex;flex-direction:column;gap:2px}.stats b{font-size:1.9rem;font-weight:600}
+.chart{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:130px}
+.chart div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;font-size:.75rem;color:var(--muted)}
+.chart i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--blue);min-height:6px}
+.chart div:last-child i{background:var(--accent)}.chart b{color:var(--fg);font-weight:600;font-size:.9rem}
+
+/* import */
+.prow{display:grid;grid-template-columns:1fr 1fr 34px;gap:6px;align-items:center}
+.prow input{padding:10px 12px;font-size:.92rem;min-width:0}
+.prow input.miss{border-color:var(--pink)}
+.del{border:0;background:none;color:var(--muted);font-size:1.1rem}
 .sheet-bg{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fade .15s}
-.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto;animation:up .2s}
+.sheet{width:100%;max-width:560px;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto;animation:up .2s}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:800;z-index:80;max-width:90%;text-align:center;animation:fade .15s}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:16px;font-weight:600;z-index:80;max-width:90%;text-align:center;animation:fade .15s}
+.bar{height:12px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--dc,var(--accent));width:0;transition:width .25s}
+.bar.blue>i{background:var(--blue)}
 
 /* lekcja */
-.ses{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;width:100%;padding-block:14px}
-.ses-top{display:flex;align-items:center;gap:14px}
-.ses-top .bar{flex:1}
-.x{border:0;background:none;color:var(--muted);width:36px;height:36px;padding:0;cursor:pointer}.x svg{width:100%;height:100%}
-.ses-mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:18px;align-items:stretch;padding-block:12px;overflow-y:auto}
-.face{border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;background:var(--surface);padding:28px 18px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
-.face .q{font-size:2.2rem;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
-.face .a{font-size:1.6rem;font-weight:800;color:var(--ink-green);overflow-wrap:anywhere;animation:pop .25s}
-@keyframes pop{from{transform:scale(.85);opacity:0}}
-.spk{width:64px;height:64px;border-radius:50%;border:0;background:var(--blue);box-shadow:0 4px 0 var(--blue-d);display:grid;place-items:center;color:#fff;cursor:pointer}
-.spk:active{transform:translateY(4px);box-shadow:none}.spk svg{width:32px;height:32px}
-.spk.on svg{animation:wave .8s infinite}
-@keyframes wave{50%{transform:scale(1.18)}}
+.ses{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;width:100%;padding-block:12px}
+.ses-top{display:flex;align-items:center;gap:14px}.ses-top .bar{flex:1}
+.x{border:0;background:none;color:var(--muted);width:36px;height:36px;padding:0}.x svg{width:100%;height:100%}
+.ses-mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-block:12px;overflow-y:auto}
+.face{border:1px solid var(--line);border-left:5px solid var(--dc,var(--accent));border-radius:26px;background:var(--surface);padding:26px 18px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.face .q{font-size:2.1rem;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.face .a{font-size:1.6rem;font-weight:700;color:var(--dc,var(--accent));overflow-wrap:anywhere;animation:pop .25s}
 .ses .fr{font-size:clamp(2.6rem,12vw,3.8rem);line-height:1.1}
 .ses .pl{font-size:1.4rem}
-.gap{display:flex;flex-direction:column;gap:8px;align-items:center}
-.gap .bar{width:100%}.gap .hint{font-weight:800;color:var(--ink-blue)}
-.ses-bot{display:flex;gap:12px;justify-content:center;min-height:64px}
-.ses-bot .btn{flex:1;padding:16px}
-.round{width:60px;height:60px;border-radius:50%;padding:0;flex:none!important;display:grid;place-items:center}.round svg{width:28px;height:28px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.spk{width:62px;height:62px;border-radius:50%;border:0;background:var(--blue);display:grid;place-items:center;color:#fff}
+.spk:active{transform:scale(.94)}.spk svg{width:30px;height:30px}.spk.on svg{animation:wave .8s infinite}
+@keyframes wave{50%{transform:scale(1.18)}}
+.gap{display:flex;flex-direction:column;gap:8px;align-items:center}.gap .bar{width:100%}.gap .hint{font-weight:600;color:var(--blue)}
+.ses-bot{display:flex;gap:12px;justify-content:center;min-height:62px;align-items:center}
+.ses-bot .btn{flex:1;padding:18px}
+.round{width:60px;height:60px;border-radius:50%;padding:0!important;flex:none!important;display:grid;place-items:center}
+.round svg{width:26px;height:26px}
 .done{align-items:center;text-align:center;gap:14px}
-.stat{display:flex;gap:12px;width:100%}.stat .tile{flex:1;text-align:center}.stat b{display:block;font-size:2rem;font-weight:900}
+.stat{display:flex;gap:12px;width:100%}.stat .tile{flex:1;text-align:center}.stat b{display:block;font-size:2rem;font-weight:600}
 .cup{width:120px;height:120px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -152,31 +197,43 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
+const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c;
 const LANGS=[
  {c:'en',n:'Angielski'},{c:'de',n:'Niemiecki'},{c:'es',n:'Hiszpański'},{c:'fr',n:'Francuski'},
  {c:'it',n:'Włoski'},{c:'pt',n:'Portugalski'},{c:'nl',n:'Niderlandzki'},{c:'sv',n:'Szwedzki'},
  {c:'cs',n:'Czeski'},{c:'uk',n:'Ukraiński'},{c:'ru',n:'Rosyjski'},{c:'tr',n:'Turecki'},
  {c:'ja',n:'Japoński'},{c:'ko',n:'Koreański'},{c:'zh',n:'Chiński'}];
 const langName=c=>c==='pl'?'Polski':(LANGS.find(l=>l.c===c)||{n:c}).n;
-const INTERVALS=[1,2,4,8,16];
+const LEVELS=7,MASTER=8,INTERVALS=[1,2,4,7,14,30,60];
+const PALETTE=['#6b9440','#4aa3f0','#5a5af2','#e5372f','#e8a93a','#b565f0','#2fb6a8'];
 
 const I={
  flame:'<svg viewBox="0 0 24 24"><path fill="#ff9600" d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/><path fill="#ffc800" d="M12 22a3 3 0 0 1-3-3c0-2 2-3 3-5 1 2 3 3 3 5a3 3 0 0 1-3 3z"/></svg>',
  spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ phones:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="2" fill="currentColor"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="2" fill="currentColor"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg>',
- cards:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="7" width="14" height="13" rx="3"/><path d="M8 4h11a2 2 0 0 1 2 2v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
- gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
- x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg>',
+ cards:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="7" width="14" height="13" rx="3"/><path d="M8 4h11a2 2 0 0 1 2 2v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',
+ chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>',
  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
  prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg>',
  next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg>',
- cup:'<svg class="cup" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#ffc800"/><circle cx="60" cy="60" r="44" fill="#ffdf6b"/><path d="M38 62l16 16 30-34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ cup:'<svg class="cup" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#e8a93a"/><circle cx="60" cy="60" r="44" fill="#f4c970"/><path d="M38 62l16 16 30-34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ art:'<svg class="art" viewBox="0 0 120 120" fill="none"><circle cx="70" cy="62" r="46" fill="rgba(255,255,255,.18)"/><path d="M30 78V62a30 30 0 0 1 60 0v16" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="20" y="70" width="20" height="32" rx="9" fill="#fff"/><rect x="80" y="70" width="20" height="32" rx="9" fill="#fff"/></svg>'
 };
+const ring=(pct,color,size)=>{const r=18,c=2*Math.PI*r;return `<svg class="ring" width="${size||46}" height="${size||46}" viewBox="0 0 44 44" aria-label="${Math.round(pct)}%"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--track)" stroke-width="4"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c*pct/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">${Math.round(pct)}%</text></svg>`};
 
 /* ---------- stan i zapis ---------- */
 const LS='fiszki-audio-v1';
-const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{}};
+const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{},theme:'auto',name:'Mateusz'};
 let S=load();
 function normalize(r){
   if(!r||!Array.isArray(r.decks))r={decks:[]};
@@ -184,15 +241,12 @@ function normalize(r){
   r.settings.voices=r.settings.voices||{};
   r.stats=Object.assign({streak:0,lastDay:0,today:0,count:0},r.stats||{});
   r.savedAt=r.savedAt||0;
+  r.decks.forEach((d,i)=>{d.cards=Array.isArray(d.cards)?d.cards:[];if(d.color==null)d.color=i%PALETTE.length});
   return r;
 }
 let storageOk=true;
-function load(){
-  let r=null;try{r=JSON.parse(localStorage.getItem(LS))}catch(e){storageOk=false}
-  return normalize(r);
-}
+function load(){let r=null;try{r=JSON.parse(localStorage.getItem(LS))}catch(e){storageOk=false}return normalize(r)}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-/* zapis lokalny + (gdy dostępne) w koncie Claude */
 let remote=null,remoteReady=false,remoteMode='local',remoteTimer=null;
 function save(){
   S.savedAt=Date.now();
@@ -216,7 +270,7 @@ async function initRemote(){
     if(snap.exists){try{r=JSON.parse(snap.data().json)}catch(e){}}
     if(r&&Array.isArray(r.decks)&&(r.savedAt||0)>(S.savedAt||0)){
       S=normalize(r);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-      remoteReady=true;remoteMode='cloud';
+      remoteReady=true;remoteMode='cloud';applyTheme();
       if(ses)endSession(false);else if(ui.view!=='import'){ui.view=ui.view==='deck'?'main':ui.view;render()}
     }else{
       remoteReady=true;
@@ -227,16 +281,30 @@ async function initRemote(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&remoteReady)pushRemote()});
 window.addEventListener('pagehide',()=>{if(remoteReady)pushRemote()});
+function applyTheme(){
+  const t=S.settings.theme,h=document.documentElement;
+  if(t==='dark'||t==='light')h.setAttribute('data-theme',t);else h.removeAttribute('data-theme');
+}
 const getDeck=id=>S.decks.find(d=>d.id===id);
+const dcol=d=>PALETTE[((d&&d.color!=null?d.color:S.decks.indexOf(d))%PALETTE.length+PALETTE.length)%PALETTE.length];
+const isReady=c=>c.front&&c.back;
+const lvOf=c=>Math.min(MASTER,Math.max(1,c.box||1));
 const newCard=(front,back)=>({id:uid(),front,back,box:1,due:dayNum(),seen:0,lapses:0});
-const ready=c=>c.front&&c.back;
 
-/* ---------- Leitner ---------- */
+/* ---------- Leitner: poziomy 1–7 + opanowane ---------- */
 function gradeCard(c,ok){
   const t=dayNum();
-  if(ok)c.box=Math.min(5,c.box+1);else{c.box=1;c.lapses=(c.lapses||0)+1}
-  c.due=t+INTERVALS[c.box-1];c.seen=(c.seen||0)+1;
+  if(ok){
+    if(c.box>=LEVELS){c.box=MASTER;c.due=t+90}
+    else{c.box=Math.min(LEVELS,(c.box||1)+1);c.due=t+INTERVALS[c.box-1]}
+    c.miss=false;
+  }else{c.box=1;c.due=t+1;c.lapses=(c.lapses||0)+1;c.miss=true}
+  c.seen=(c.seen||0)+1;
 }
+const progressPct=cards=>cards.length?cards.reduce((a,c)=>a+(lvOf(c)>=MASTER?1:(lvOf(c)-1)/LEVELS),0)/cards.length*100:0;
+function levelCounts(cards){const o=Array(8).fill(0);cards.forEach(c=>o[lvOf(c)-1]++);return o}
+const isDue=(c,t)=>lvOf(c)<MASTER&&c.due<=t;
+const dueCount=(d,t)=>d.cards.filter(c=>isReady(c)&&isDue(c,t)).length;
 function streakNow(){const t=dayNum();return S.stats.lastDay>=t-1?S.stats.streak:0}
 function todayCount(){return S.stats.today===dayNum()?S.stats.count:0}
 function markStudy(n){
@@ -252,14 +320,14 @@ const hasTTS='speechSynthesis' in window;
 function loadVoices(){if(hasTTS)try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 if(hasTTS){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();if(ui.view==='main'&&ui.tab==='settings')render()})}catch(e){}}
 const vl=v=>(v.lang||'').replace('_','-').toLowerCase();
-const voicesFor=code=>VOICES.filter(v=>vl(v).split('-')[0]===code);
+const NOVELTY=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|Princess)\b/i;
+const qual=v=>{const s=v.name+' '+(v.voiceURI||'');return /premium/i.test(s)?3:/enhanced|ulepszon|rozszerz|siri/i.test(s)?2:(v.localService?1:0)};
+const voicesFor=code=>VOICES.filter(v=>vl(v).split('-')[0]===code&&!NOVELTY.test(v.name)).sort((a,b)=>qual(b)-qual(a)||a.name.localeCompare(b.name));
 function pickVoice(code){
-  let v=VOICES.find(x=>x.voiceURI===S.settings.voices[code]);
-  if(!v){const l=voicesFor(code);v=l.find(x=>/premium|enhanced|ulepszon|rozszerz/i.test(x.name))||l.find(x=>x.localService)||l[0]}
-  return v;
+  const v=VOICES.find(x=>x.voiceURI===S.settings.voices[code]);
+  return v||voicesFor(code)[0]||null;
 }
 const keepAlive=[];let ttsWarned=false,ttsReason='';
-/* zwraca true, gdy lektor faktycznie ruszył */
 function speak(text,code,rate){
   return new Promise(res=>{
     if(!hasTTS){ttsReason='Ta przeglądarka nie obsługuje mowy.';return res(false)}
@@ -280,17 +348,11 @@ function speak(text,code,rate){
     }catch(e){ttsReason='Błąd lektora.';fin(false)}
   });
 }
-/* anuluje tylko wtedy, gdy coś mówi; zwraca czy anulowano */
 function stopSpeech(){
   try{if(hasTTS&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();return true}}catch(e){}
   return false;
 }
-function ttsNote(){
-  if(ttsWarned)return;ttsWarned=true;
-  toast('Brak dźwięku lektora. Sprawdź wyciszenie, głośność i głosy w Ustawieniach.');
-}
-
-/* odstęp na wypowiedzenie */
+function ttsNote(){if(ttsWarned)return;ttsWarned=true;toast('Brak dźwięku lektora. Sprawdź wyciszenie, głośność i głosy w Ustawieniach.')}
 function gapFor(text){
   const s=S.settings;
   if(s.gapMode==='manual')return s.gapManual;
@@ -300,49 +362,78 @@ function gapFor(text){
 
 /* ---------- import: parser ---------- */
 const PL=/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
-const SEP=[/\t+/,/\s*(?:→|=>|->)\s*/,/\s+[–—]\s+/,/\s+-\s+/,/\s*=\s*/,/\s*\|\s*/,/\s*;\s*/,/\s+:\s+|:\s+/];
-const tidy=s=>s.replace(/^["'„“”«»]+|["'„“”«»]+$/g,'').replace(/[^\S\t]+/g,' ').trim();
-function cleanLine(l){return l.replace(/^\s*(?:[•·▪◦●○‣⁃*☐☑✓✔]|\[[ xX]\]|\d{1,3}[.)]|[-–—](?=\s))\s*/,'').trim()}
-function splitPair(l){
-  for(const r of SEP){
-    const m=l.match(r);
-    if(m&&m.index>0){const a=tidy(l.slice(0,m.index)),b=tidy(l.slice(m.index+m[0].length));if(a&&b)return{a,b,strong:true}}
+const HEADER=new Set(['word','words','słowo','słówko','słówka','term','front','back','english','angielski','polish','polski','translation','tłumaczenie','definition','foreign','obce','pl','en','deutsch','niemiecki','español','hiszpański']);
+function splitDelim(line,d){
+  const out=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"'&&cur.trim()===''){q=true;cur=''}
+    else if(ch===d){out.push(cur);cur=''}
+    else cur+=ch;
   }
-  const i=l.indexOf(',');
-  if(i>0){const a=tidy(l.slice(0,i)),b=tidy(l.slice(i+1));if(a&&b)return{a,b,strong:false}}
-  return null;
+  out.push(cur);return out.map(s=>s.trim());
 }
-function orient(a,b,o,single){
+const csv=d=>line=>{if(line.indexOf(d)<0)return null;const f=splitDelim(line,d);return f.length>=2&&f[0]&&f[1]?[f[0],f[1]]:null};
+const reSplit=re=>line=>{const m=re.exec(line);if(!m)return null;const a=line.slice(0,m.index).trim(),b=line.slice(m.index+m[0].length).trim();return a&&b?[a,b]:null};
+const SEPS=[
+ {id:'tab',label:'tabulator',split:line=>{if(line.indexOf('\t')<0)return null;const f=line.split('\t').map(s=>s.trim());return f[0]&&f[1]?[f[0],f[1]]:null}},
+ {id:'semi',label:'średnik ;',split:csv(';')},
+ {id:'arrow',label:'strzałka →',split:reSplit(/\s*(?:=>|->|→)\s*/)},
+ {id:'dash',label:'myślnik –',split:reSplit(/\s*[–—]\s*|\s+-\s+/)},
+ {id:'eq',label:'znak =',split:reSplit(/\s*=\s*/)},
+ {id:'pipe',label:'kreska |',split:reSplit(/\s*\|\s*/)},
+ {id:'colon',label:'dwukropek :',split:reSplit(/\s*:\s+/)}];
+const COMMA={id:'comma',label:'przecinek ,',split:line=>{const i=line.indexOf(',');if(i<1)return null;const a=line.slice(0,i).trim(),b=line.slice(i+1).trim();return a&&b?[a,b]:null}};
+const stripBullet=l=>l.replace(/^\s*(?:[•·▪◦●○‣⁃*☐☑✓✔]|\d{1,3}[.)]|[-–—](?=\s))\s*/,'').replace(/^\s*\[[ xX]\]\s*/,'');
+const cleanField=s=>String(s||'').replace(/\*\*|__/g,'').replace(/\s+/g,' ').trim().replace(/^["„“”«»]+|["„“”«»]+$/g,'').trim();
+function orient(a,b,order,single){
   if(single){
-    if(o.order==='pf'||PL.test(a))return{a:'',b:a};
-    return{a:a,b:''};
+    if(order==='rev'||PL.test(a))return{front:'',back:a};
+    return{front:a,back:''};
   }
   const pa=PL.test(a),pb=PL.test(b);
-  if(pa&&!pb)return{a:b,b:a};
-  if(pb&&!pa)return{a,b};
-  return o.order==='pf'?{a:b,b:a}:{a,b};
+  if(pa&&!pb)return{front:b,back:a};
+  if(pb&&!pa)return{front:a,back:b};
+  return order==='rev'?{front:b,back:a}:{front:a,back:b};
 }
 function parseImport(text,o){
-  const lines=String(text).replace(/\r/g,'').split('\n').map(cleanLine).map(tidy).filter(Boolean);
-  if(!lines.length)return[];
-  const sp=lines.map(splitPair);
-  let mode=o.format;
-  if(mode==='auto'){
-    const strong=sp.filter(x=>x&&x.strong).length;
-    if(strong>=lines.length*0.5)mode='pairs';
-    else if(lines.length>=3&&lines.every(l=>(l.match(/,/g)||[]).length===1))mode='pairs';
-    else mode='words';
+  o=o||{};const order=o.order||'fwd',format=o.format||'auto';
+  const lines=String(text||'').replace(/^\uFEFF/,'').split(/\r\n|\n|\r|\u2028/).map(l=>stripBullet(l).trim()).filter(l=>l&&/[\p{L}\p{N}]/u.test(l));
+  const res={items:[],separatorLabel:'',duplicates:0,header:false};
+  if(!lines.length)return res;
+  let best=null,bestN=0;
+  if(format!=='words'){
+    SEPS.forEach(s=>{let n=0;lines.forEach(l=>{if(s.split(l))n++});if(n>bestN){best=s;bestN=n}});
+    const need=format==='pairs'?1:Math.max(1,Math.ceil(lines.length*.5));
+    if(!best||bestN<need)best=null;
+    if(!best){
+      const cm=lines.filter(l=>l.indexOf(',')>0).length;
+      if(format==='pairs'?cm>0:(lines.length>=3&&lines.every(l=>(l.match(/,/g)||[]).length===1)))best=COMMA;
+    }
   }
-  const out=[];
-  if(mode==='pairs'){
-    lines.forEach((l,i)=>{const p=sp[i];out.push(p?orient(p.a,p.b,o):orient(l,'',o,true))});
-  }else{
-    const words=lines.length===1?lines[0].split(/\s*[,;]\s*/):lines;
-    words.filter(Boolean).forEach(w=>out.push(orient(w,'',o,true)));
-  }
-  return out.filter(x=>x.a||x.b);
+  if(best)res.separatorLabel=best.label;
+  const seen=new Set();let first=true;
+  let singles=lines;
+  if(!best&&lines.length===1)singles=lines[0].split(/\s*[,;]\s*/).filter(Boolean);
+  const list=best?lines:singles;
+  list.forEach(l=>{
+    let it;
+    let p=best?best.split(l):null;
+    if(!p&&best&&best!==COMMA){for(const sp of SEPS){p=sp.split(l);if(p)break}}
+    if(p){
+      const a=cleanField(p[0]),b=cleanField(p[1]);
+      if(first&&HEADER.has(a.toLowerCase())&&HEADER.has(b.toLowerCase())){res.header=true;first=false;return}
+      it=orient(a,b,order,false);
+    }else it=orient(cleanField(l),'',order,true);
+    first=false;
+    const key=(it.front||it.back).toLowerCase();
+    if(!key)return;
+    if(seen.has(key)){res.duplicates++;return}
+    seen.add(key);res.items.push(it);
+  });
+  return res;
 }
-/* tłumaczenie (MyMemory, bez klucza) */
 async function translate(text,from,to){
   const mm=c=>c==='zh'?'zh-CN':c;
   const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+mm(from)+'|'+mm(to));
@@ -355,7 +446,7 @@ async function translate(text,from,to){
 }
 let cancelTr=false;
 async function fillTranslations(deck,onProg){
-  const todo=deck.cards.filter(c=>!c.front||!c.back);
+  const todo=deck.cards.filter(c=>!isReady(c));
   let idx=0,done=0,fail=0;cancelTr=false;
   async function worker(){
     while(idx<todo.length&&!cancelTr){
@@ -369,266 +460,298 @@ async function fillTranslations(deck,onProg){
 }
 
 /* ---------- UI: stan widoku ---------- */
-const ui={view:'main',tab:'home',deckId:null,imp:null};
+const ui={view:'main',tab:'home',deckId:null,imp:null,sel:new Set(),picked:new Set(),q:'',listOpen:true,showAll:false};
 const root=$('#app');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,b.dataset,b)});
 document.addEventListener('input',onInput);
 document.addEventListener('change',onInput);
-
 function toast(msg){
   const old=$('.toast');if(old)old.remove();
   const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
-  setTimeout(()=>t.remove(),2600);
+  setTimeout(()=>t.remove(),2800);
 }
-function sheet(html){
+function sheet(html,lock){
   closeSheet();
   const d=document.createElement('div');d.className='sheet-bg';d.id='sheet';
   d.innerHTML='<div class="sheet" role="dialog">'+html+'</div>';
+  if(lock)d.dataset.lock='1';
   d.addEventListener('click',e=>{if(e.target===d&&!d.dataset.lock)closeSheet()});
   document.body.appendChild(d);return d;
 }
 function closeSheet(){const s=$('#sheet');if(s)s.remove()}
 const langOptions=sel=>LANGS.map(l=>`<option value="${l.c}"${l.c===sel?' selected':''}>${l.n}</option>`).join('');
 
-/* ---------- widoki ---------- */
 function render(){
   if(ui.view==='session')return;
-  let body='';
-  if(ui.view==='import')body=viewImport();
-  else if(ui.view==='deck')body=viewDeck();
+  let body='',nav=true;
+  if(ui.view==='import'){body=viewImport();nav=false}
+  else if(ui.view==='deck'){body=viewDeck();nav=false}
   else if(ui.tab==='home')body=viewHome();
-  else if(ui.tab==='decks')body=viewDecks();
+  else if(ui.tab==='profile')body=viewProfile();
   else body=viewSettings();
-  const showTabs=ui.view==='main';
-  const tab=(k,ic,l)=>`<button type="button" data-act="tab" data-t="${k}" class="${ui.tab===k?'on':''}">${I[ic]}<span>${l}</span></button>`;
+  const t=(k,ic,l)=>`<button type="button" data-act="tab" data-t="${k}" class="${ui.tab===k?'on':''}">${I[ic]}<span>${l}</span></button>`;
   root.innerHTML=`<main class="scroll" id="scroll"><div class="wrap">${body}</div></main>`+
-    (showTabs?`<nav class="tabs">${tab('home','home','Nauka')}${tab('decks','cards','Talie')}${tab('settings','gear','Ustawienia')}</nav>`:'');
+    (nav?`<nav class="nav"><div>${t('home','home','Start')}${t('profile','user','Profil')}${t('settings','gear','Ustawienia')}</div></nav>`:'');
+  afterRender();
 }
-function dueCount(deck,t){return deck.cards.filter(c=>ready(c)&&c.due<=t).length}
+function afterRender(){
+  if(ui.view==='import')renderImpPreview();
+  const car=$('#car');
+  if(car)car.addEventListener('scroll',()=>{const i=Math.round(car.scrollLeft/Math.max(1,car.clientWidth));[...document.querySelectorAll('.dots i')].forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
+}
 
+/* ---------- ekran startowy ---------- */
 function viewHome(){
-  const t=dayNum();
-  const all=S.decks.flatMap(d=>d.cards.filter(ready));
-  const due=all.filter(c=>c.due<=t).length;
+  const t=dayNum(),all=S.decks.flatMap(d=>d.cards.filter(isReady));
+  const due=all.filter(c=>isDue(c,t)).length;
   const today=todayCount(),goal=S.settings.goal;
-  const counts=[1,2,3,4,5].map(b=>all.filter(c=>c.box===b).length);
-  const mx=Math.max(1,...counts);
-  const head=`<div class="top"><div class="logo">Fiszki Audio</div><div class="pill" title="Dni z rzędu">${I.flame}<b>${streakNow()}</b></div></div>`;
+  let banner;
   if(!S.decks.length){
-    return head+`<div class="tile empty"><h2>Zacznij od pierwszych słówek</h2>
-      <div class="muted">Wklej listę z notatnika albo wczytaj plik, a aplikacja zrobi z niej fiszki. Możesz też sprawdzić działanie na przykładowej talii.</div>
-      <button type="button" class="btn block" data-act="import" data-deck="new">Importuj słówka</button>
-      <button type="button" class="btn ghost block" data-act="sample">Dodaj przykładową talię</button></div>`;
+    banner=`<section class="banner">${I.art}<h2>Dodaj pierwsze słówka</h2><p>Wklej listę z notatnika albo wczytaj plik.</p><button type="button" class="pillw" data-act="import" data-deck="new">Importuj słówka</button></section>`;
+  }else if(due){
+    banner=`<section class="banner">${I.art}<h2>${streakNow()?streakNow()+'. dzień z rzędu':'Czas na naukę'}</h2><p>Cel dzienny: ${Math.min(today,goal)} / ${goal}</p><button type="button" class="pillw" data-act="startReview" data-deck="">Zacznij naukę</button></section>`;
+  }else{
+    banner=`<section class="banner">${I.art}<h2>Na dziś wszystko powtórzone</h2><p>Możesz poćwiczyć dalej albo posłuchać fiszek.</p><button type="button" class="pillw" data-act="startAuto" data-deck="" ${all.length?'':'disabled'}>Słuchaj</button></section>`;
   }
-  const label=due?'Zacznij naukę':all.length?'Ćwicz mimo to':'Dodaj fiszki';
-  const action=all.length?`data-act="startReview" data-deck="" data-practice="${due?'':'1'}"`:`data-act="import" data-deck="new"`;
-  return head+`
-  <section class="tile hero">
-    <div class="muted" style="font-weight:800">Dziś do powtórki</div>
-    <div class="big">${due}</div>
-    <div><div class="row between sub" style="margin-bottom:6px"><span>Cel dzienny</span><b>${Math.min(today,goal)} / ${goal}</b></div>
-    <div class="bar"><i style="width:${Math.min(100,today/goal*100)}%"></i></div></div>
-    <button type="button" class="btn block" ${action}>${label}</button>
-    ${all.length?`<button type="button" class="btn blue block" data-act="startAuto" data-deck="">${I.spk} Słuchaj bez patrzenia</button>`:''}
-  </section>
-  <section class="tile">
-    <h3 style="font-weight:800;margin-bottom:12px">Pudełka Leitnera</h3>
-    <div class="boxes">${counts.map((n,i)=>`<div><b>${n}</b><i style="height:${Math.max(8,n/mx*52)}px"></i><span>${i+1}</span></div>`).join('')}</div>
-    <div class="sub" style="margin-top:10px">Pudełko 1 wraca codziennie, 5 co 16 dni. Dobra odpowiedź przesuwa fiszkę dalej, zła cofa do 1.</div>
-  </section>
-  <h2>Twoje talie</h2>
-  ${S.decks.map(deckTile).join('')}`;
+  const decks=S.decks.map(d=>{
+    const ready=d.cards.filter(isReady),dc=dcol(d);
+    return `<button type="button" class="deck" style="--dc:${dc}" data-act="openDeck" data-id="${d.id}">
+      <div class="dt"><b>${esc(d.name)}</b>${ring(progressPct(ready),dc)}</div>
+      <div class="dm">${I.cards}<span>${d.cards.length} / <i>${dueCount(d,t)}</i></span></div></button>`;
+  }).join('');
+  return `<div class="row between"><div class="hello"><div class="avatar">${I.phones}</div><div><small>Cześć</small><b>${esc(S.settings.name||'nauczycielu')}</b></div></div>
+    <div class="row" style="gap:10px"><span class="streak" title="Dni z rzędu">${I.flame}${streakNow()}</span><button type="button" class="circ" data-act="plusHome" aria-label="Dodaj">${I.plus}</button></div></div>
+  ${banner}
+  ${S.decks.length?`<div class="cap">Fiszki do powtórki dziś: <b>${due}</b></div>${decks}`:''}`;
 }
-function deckTile(d){
-  const t=dayNum(),due=dueCount(d,t);
-  return `<button type="button" class="tile" data-act="openDeck" data-id="${d.id}"><div class="deckrow">
-    <div class="ico">${esc(d.lang)}</div>
-    <div class="grow"><b>${esc(d.name)}</b><span class="sub">${langName(d.lang)} · ${d.cards.length} fiszek</span></div>
-    ${due?`<span class="chip g">${due} do powtórki</span>`:'<span class="chip">Na bieżąco</span>'}</div></button>`;
+function viewProfile(){
+  const all=S.decks.flatMap(d=>d.cards.filter(isReady)),counts=levelCounts(all),mx=Math.max(1,...counts);
+  const hard=all.filter(c=>(c.lapses||0)>0).sort((a,b)=>b.lapses-a.lapses).slice(0,5);
+  return `<div class="hello"><div class="avatar">${I.phones}</div><div><small>Profil</small><b>${esc(S.settings.name||'Ty')}</b></div></div>
+  <div class="stats">
+    <div class="tile"><span class="sub">Dni z rzędu</span><b>${streakNow()}</b></div>
+    <div class="tile"><span class="sub">Dziś powtórzone</span><b>${todayCount()}</b></div>
+    <div class="tile"><span class="sub">Wszystkie fiszki</span><b>${all.length}</b></div>
+    <div class="tile"><span class="sub">Opanowane</span><b>${counts[7]}</b></div></div>
+  <section class="tile"><h3 style="margin-bottom:14px;font-weight:600">Poziomy Leitnera</h3>
+    <div class="chart">${counts.map((n,i)=>`<div><b>${n}</b><i style="height:${Math.max(6,n/mx*80)}px"></i><span>${i<7?(i+1)+' lv':'✓'}</span></div>`).join('')}</div>
+    <div class="sub" style="margin-top:12px">Poziom 1 wraca po 1 dniu, kolejne po 2, 4, 7, 14, 30 i 60 dniach. Dobra odpowiedź na poziomie 7 oznacza fiszkę opanowaną.</div></section>
+  ${hard.length?`<section class="tile set"><h3>Najtrudniejsze fiszki</h3>${hard.map(c=>`<div class="row between"><span style="overflow-wrap:anywhere">${esc(c.front)}</span><span class="chip">${c.lapses}×</span></div>`).join('')}</section>`:''}`;
 }
-function viewDecks(){
-  return `<div class="top"><h2>Talie</h2></div>
-  <div class="wrapx"><button type="button" class="btn" data-act="newDeck">Nowa talia</button>
-  <button type="button" class="btn blue" data-act="import" data-deck="">Importuj</button></div>
-  ${S.decks.length?S.decks.map(deckTile).join(''):'<div class="tile empty"><div class="muted">Nie masz jeszcze żadnej talii.</div><button type="button" class="btn ghost" data-act="sample">Dodaj przykładową talię</button></div>'}`;
+
+/* ---------- ekran talii ---------- */
+function selectedCards(d){
+  const t=dayNum(),ready=d.cards.filter(isReady);
+  if(ui.picked.size)return ready.filter(c=>ui.picked.has(c.id));
+  return ready.filter(c=>ui.sel.has(lvOf(c))&&(lvOf(c)>=MASTER||c.due<=t));
+}
+function openDeck(id){
+  ui.deckId=id;ui.view='deck';ui.picked=new Set();ui.q='';ui.showAll=false;
+  const d=getDeck(id),t=dayNum();
+  ui.sel=new Set(d.cards.filter(c=>isReady(c)&&isDue(c,t)).map(lvOf));
+  render();
+}
+function cardRows(d){
+  const q=ui.q.trim().toLowerCase();
+  let list=d.cards.filter(c=>!q||(c.front||'').toLowerCase().includes(q)||(c.back||'').toLowerCase().includes(q));
+  const total=list.length;
+  if(!ui.showAll)list=list.slice(0,100);
+  if(!total)return '<div class="sub" style="padding:10px 6px">Brak fiszek do pokazania.</div>';
+  return list.map(c=>`<div class="crow${ui.picked.has(c.id)?' pk':''}" data-act="pick" data-id="${c.id}">
+    <span class="ct"><b>${esc(c.front)||'—'}</b><small>${esc(c.back)||'brak tłumaczenia'}</small></span>
+    <button type="button" class="ed" data-act="editCard" data-deck="${d.id}" data-id="${c.id}" aria-label="Edytuj">${I.edit}</button>
+    <span class="badge${c.miss?' bad':''}">${lvOf(c)>=MASTER?'✓':lvOf(c)}</span></div>`).join('')+
+    (total>list.length?`<button type="button" class="btn ghost small" data-act="showAll">Pokaż wszystkie (${total})</button>`:'');
+}
+function deckLabels(d){
+  const sel=selectedCards(d).length,ready=d.cards.filter(isReady).length;
+  const picked=ui.picked.size>0;
+  return {study:(picked?'Ćwicz wybrane':'Ćwicz fiszki')+' – '+sel,listen:'Słuchaj bez patrzenia – '+(sel||ready),sel,ready};
 }
 function viewDeck(){
-  const d=getDeck(ui.deckId);if(!d){ui.view='main';return viewDecks()}
-  const t=dayNum(),due=dueCount(d,t),missing=d.cards.filter(c=>!ready(c)).length;
-  return `<div class="top"><button type="button" class="back" data-act="back">‹ Talie</button><span class="chip">${langName(d.lang)}</span></div>
-  <div><h2 style="font-size:1.6rem;overflow-wrap:anywhere">${esc(d.name)}</h2><div class="sub">${d.cards.length} fiszek · ${due} do powtórki</div></div>
-  <div class="wrapx">
-    <button type="button" class="btn grow" data-act="startReview" data-deck="${d.id}" data-practice="${due?'':'1'}" ${d.cards.some(ready)?'':'disabled'}>${due?'Ćwicz':'Ćwicz mimo to'}</button>
-    <button type="button" class="btn blue grow" data-act="startAuto" data-deck="${d.id}" ${d.cards.some(ready)?'':'disabled'}>${I.spk} Słuchaj</button></div>
-  <div class="wrapx">
-    <button type="button" class="btn ghost small" data-act="editCard" data-deck="${d.id}" data-id="">Dodaj fiszkę</button>
-    <button type="button" class="btn ghost small" data-act="import" data-deck="${d.id}">Importuj</button>
-    ${missing?`<button type="button" class="btn ghost small" data-act="fillTr" data-deck="${d.id}">Uzupełnij tłumaczenia (${missing})</button>`:''}
-    <button type="button" class="btn ghost small danger" data-act="delDeck" data-deck="${d.id}">Usuń talię</button></div>
-  <div class="tile" style="padding-block:6px">${d.cards.length?d.cards.map(c=>`
-    <button type="button" class="cardrow" data-act="editCard" data-deck="${d.id}" data-id="${c.id}">
-      <div class="t"><b>${esc(c.front)||'<span class="muted">brak słowa</span>'}</b><span class="sub">${esc(c.back)||'brak tłumaczenia'}</span></div>
-      <div class="dots" title="Pudełko ${c.box}">${[1,2,3,4,5].map(i=>`<i class="${i<=c.box?'on':''}"></i>`).join('')}</div></button>`).join(''):'<div class="empty muted">Talia jest pusta.</div>'}</div>`;
+  const d=getDeck(ui.deckId);if(!d){ui.view='main';return viewHome()}
+  const t=dayNum(),ready=d.cards.filter(isReady),dc=dcol(d),counts=levelCounts(ready),L=deckLabels(d);
+  const chips=counts.map((n,i)=>{const lv=i+1;return `<div class="lvc"><span class="lvn">${n}</span><button type="button" class="lv${ui.sel.has(lv)?' on':''}" data-act="togLv" data-lv="${lv}" aria-label="${lv===8?'Opanowane':'Poziom '+lv}">${lv===8?I.check:lv+' lv'}</button></div>`}).join('');
+  return `<div style="--dc:${dc};display:flex;flex-direction:column;gap:18px">
+  <div class="dtop"><button type="button" class="circ" data-act="back" aria-label="Wstecz">${I.back}</button>
+    <div class="dpill">${ring(progressPct(ready),dc,42)}${I.cards}<span>${d.cards.length} / <i>${dueCount(d,t)}</i></span></div>
+    <button type="button" class="circ" data-act="plusDeck" aria-label="Dodaj">${I.plus}</button>
+    <button type="button" class="circ" data-act="menuDeck" aria-label="Więcej">${I.dots}</button></div>
+  <h1>${esc(d.name)}</h1><hr class="hr">
+  <div class="lvrow" id="lvrow">${chips}</div>
+  <div class="car" id="car">
+    <div class="slide"><button type="button" class="big" id="bStudy" data-act="startReview" data-deck="${d.id}" data-from="1" ${L.sel?'':'disabled'}>${L.study}</button></div>
+    <div class="slide"><button type="button" class="big alt" id="bListen" data-act="startAuto" data-deck="${d.id}" data-from="1" ${L.ready?'':'disabled'}>${I.spk}<span>${L.listen}</span></button></div></div>
+  <div class="dots"><i class="on"></i><i></i></div>
+  <div class="pickinfo" id="pickInfo" ${ui.picked.size?'':'hidden'}><span>Wybrane fiszki: ${ui.picked.size}</span><button type="button" data-act="clearPick">Wyczyść wybór</button></div>
+  <button type="button" class="sechead${ui.listOpen?'':' closed'}" data-act="togList">${I.chev}<span>Wyszukaj i wybierz</span></button>
+  ${ui.listOpen?`<div class="listbox"><input class="inp" id="qBox" type="text" placeholder="Szukaj fiszki…" value="${esc(ui.q)}" autocomplete="off"><div id="cardList" style="display:flex;flex-direction:column;gap:8px">${cardRows(d)}</div></div>`:''}</div>`;
 }
+function refreshDeckSel(){
+  const d=getDeck(ui.deckId);if(!d)return;
+  document.querySelectorAll('.lv').forEach(b=>b.classList.toggle('on',ui.sel.has(+b.dataset.lv)));
+  const L=deckLabels(d),bs=$('#bStudy'),bl=$('#bListen');
+  if(bs){bs.textContent=L.study;bs.disabled=!L.sel}
+  if(bl){bl.innerHTML=I.spk+'<span>'+L.listen+'</span>';bl.disabled=!L.ready}
+  const pi=$('#pickInfo');if(pi){pi.hidden=!ui.picked.size;pi.firstElementChild.textContent='Wybrane fiszki: '+ui.picked.size}
+}
+
+/* ---------- ustawienia ---------- */
 function voiceSelect(code){
-  const list=voicesFor(code),cur=pickVoice(code);
+  const list=voicesFor(code),cur=pickVoice(code),sv=S.settings.voices[code]||'';
   if(!list.length)return `<div class="sub">Brak zainstalowanych głosów dla języka: ${langName(code)}.</div>`;
-  return `<div class="row"><select data-voice="${code}" aria-label="Lektor ${langName(code)}">${list.map(v=>`<option value="${esc(v.voiceURI)}"${cur&&cur.voiceURI===v.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
-    <button type="button" class="spk" style="width:48px;height:48px;flex:none" data-act="testVoice" data-lang="${code}" aria-label="Posłuchaj">${I.spk}</button></div>`;
+  return `<div class="row"><select data-voice="${code}" aria-label="Lektor ${langName(code)}"><option value=""${sv?'':' selected'}>Automatycznie (najlepszy dostępny)${cur?' · '+esc(cur.name):''}</option>${list.map(v=>`<option value="${esc(v.voiceURI)}"${sv===v.voiceURI?' selected':''}>${qual(v)>=2?'★ ':''}${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select>
+    <button type="button" class="circ" style="width:48px;height:48px" data-act="testVoice" data-lang="${code}" aria-label="Posłuchaj">${I.spk}</button></div>`;
 }
 const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-act="set" data-k="${k}" data-v="${v}" class="${String(S.settings[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
-function gapExamples(){return ['cat','beautiful','extraordinary','How much is it?'].map(w=>`<span>${esc(w)} · ${gapFor(w).toFixed(1)} s</span>`).join('')}
+const gapExamples=()=>['cat','beautiful','extraordinary','How much is it?'].map(w=>`<span>${esc(w)} · ${gapFor(w).toFixed(1)} s</span>`).join('');
 function viewSettings(){
-  const s=S.settings;
-  const langs=[...new Set(['pl',...S.decks.map(d=>d.lang)])];
+  const s=S.settings,langs=[...new Set(['pl',...S.decks.map(d=>d.lang)])];
   if(langs.length===1)langs.push('en');
-  return `<div class="top"><h2>Ustawienia</h2></div>
+  return `<h1>Ustawienia</h1>
+  <section class="tile set"><h3>Wygląd</h3>${seg('theme',[['auto','Auto'],['dark','Ciemny'],['light','Jasny']])}
+    <label class="f">Twoje imię<input type="text" id="nameBox" data-name="1" value="${esc(s.name)}" placeholder="np. Mateusz" autocomplete="off"></label></section>
   <section class="tile set"><h3>Lektorzy</h3>
     ${hasTTS&&VOICES.length?'':`<div class="sub">Nie widzę głosów systemowych. Na iPhonie dodasz je w Ustawienia › Dostępność › Treść mówiona › Głosy.</div>`}
-    ${langs.map(c=>`<div class="set"><div class="sub" style="font-weight:800">${langName(c)}</div>${voiceSelect(c)}</div>`).join('')}
-    <div class="sub">Lepsze głosy (Ulepszone lub Premium) pobierzesz w ustawieniach iOS i pojawią się tutaj.</div></section>
+    ${langs.map(c=>`<div class="set"><div class="sub" style="font-weight:600">${langName(c)}</div>${voiceSelect(c)}</div>`).join('')}
+    <div class="sub">Znalezione głosy: ${VOICES.length}. Gwiazdka oznacza głos ulepszony lub Premium, brzmiący najbardziej naturalnie.</div>
+    <div class="opt" style="cursor:default"><b>Jak mieć bardziej naturalny głos</b><small>Na iPhonie otwórz Ustawienia › Dostępność › Treść mówiona › Głosy, wybierz język i pobierz głos z dopiskiem Ulepszony lub Premium (np. dla angielskiego Ava lub Zoe). Zamknij aplikację, otwórz ją ponownie i wybierz ten głos powyżej.</small></div></section>
   <section class="tile set"><h3>Odstęp na wypowiedzenie</h3>
     ${seg('gapMode',[['auto','Automatyczny'],['manual','Ręczny']])}
     ${s.gapMode==='auto'
       ?`<div class="sub">Czas liczony z długości słowa. Dłuższe słowo dostaje więcej czasu.</div>
-        <label class="f">Mnożnik <span id="v-gapMul">${s.gapMul.toFixed(2)}×</span><input type="range" min="0.5" max="2" step="0.05" value="${s.gapMul}" data-range="gapMul"></label>`
-      :`<label class="f">Stały odstęp <span id="v-gapManual">${s.gapManual} s</span><input type="range" min="1" max="12" step="0.5" value="${s.gapManual}" data-range="gapManual"></label>`}
+        <label class="f">Mnożnik <span class="val" id="v-gapMul">${s.gapMul.toFixed(2)}×</span><input type="range" min="0.5" max="2" step="0.05" value="${s.gapMul}" data-range="gapMul"></label>`
+      :`<label class="f">Stały odstęp <span class="val" id="v-gapManual">${s.gapManual} s</span><input type="range" min="1" max="12" step="0.5" value="${s.gapManual}" data-range="gapManual"></label>`}
     <div class="ex" id="gapEx">${gapExamples()}</div></section>
   <section class="tile set"><h3>Nauka</h3>
-    <div class="sub" style="font-weight:800">Kierunek</div>
-    ${seg('direction',[['fwd','Obcy → PL'],['rev','PL → obcy'],['mix','Mieszany']])}
-    <div class="sub" style="font-weight:800">Powtórzenia słowa przez lektora</div>
-    ${seg('repeats',[[1,'1×'],[2,'2×'],[3,'3×']])}
-    <label class="f">Tempo lektora obcego <span id="v-rate">${s.rate.toFixed(2)}</span><input type="range" min="0.5" max="1.2" step="0.05" value="${s.rate}" data-range="rate"></label>
-    <label class="f">Tempo lektora polskiego <span id="v-rateNative">${s.rateNative.toFixed(2)}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${s.rateNative}" data-range="rateNative"></label>
-    <div class="sub" style="font-weight:800">Fiszek w jednej sesji</div>
-    ${seg('sessionSize',[[10,'10'],[20,'20'],[30,'30'],[50,'50']])}
-    <div class="sub" style="font-weight:800">Cel dzienny</div>
-    ${seg('goal',[[10,'10'],[20,'20'],[40,'40'],[80,'80']])}</section>
+    <div class="sub" style="font-weight:600">Kierunek</div>${seg('direction',[['fwd','Obcy → PL'],['rev','PL → obcy'],['mix','Mieszany']])}
+    <div class="sub" style="font-weight:600">Powtórzenia słowa przez lektora</div>${seg('repeats',[[1,'1×'],[2,'2×'],[3,'3×']])}
+    <label class="f">Tempo lektora obcego <span class="val" id="v-rate">${s.rate.toFixed(2)}</span><input type="range" min="0.5" max="1.2" step="0.05" value="${s.rate}" data-range="rate"></label>
+    <label class="f">Tempo lektora polskiego <span class="val" id="v-rateNative">${s.rateNative.toFixed(2)}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${s.rateNative}" data-range="rateNative"></label>
+    <div class="sub" style="font-weight:600">Fiszek w sesji z ekranu Start</div>${seg('sessionSize',[[10,'10'],[20,'20'],[30,'30'],[50,'50']])}
+    <div class="sub" style="font-weight:600">Cel dzienny</div>${seg('goal',[[10,'10'],[20,'20'],[40,'40'],[80,'80']])}</section>
   <section class="tile set"><h3>Kopia zapasowa</h3>
     <div class="sub">${remoteMode==='cloud'?'Dane zapisują się w Twoim koncie Claude i wracają po zamknięciu aplikacji.':remoteMode==='error'?'Nie udało się zapisać w koncie. Dane są tylko w pamięci tego urządzenia.':storageOk?'Dane są zapisane w pamięci tego urządzenia. Przeglądarka może ją czasem wyczyścić, więc od czasu do czasu skopiuj kopię.':'Ta przeglądarka nie pozwala zapisywać danych. Po zamknięciu wszystko zniknie.'}</div>
-    <div class="sub">${hasTTS?'Znalezione głosy: '+VOICES.length+'.':'Mowa niedostępna w tej przeglądarce.'}</div>
-    <div class="wrapx"><button type="button" class="btn ghost small" data-act="backup">Kopiuj dane</button>
-    <button type="button" class="btn ghost small" data-act="restore">Przywróć z kopii</button></div></section>`;
+    <div class="wrapx"><button type="button" class="btn ghost small" data-act="backup">Kopiuj dane</button><button type="button" class="btn ghost small" data-act="restore">Przywróć z kopii</button></div></section>`;
 }
 
-/* ---------- import: widok ---------- */
+/* ---------- import ---------- */
+const SAMPLE_TEXT='dog - pies\ncat – kot\nto learn = uczyć się\nHow much is it?; Ile to kosztuje?\nbeautiful';
 function openImport(deckId){
   const d=deckId&&deckId!=='new'?getDeck(deckId):null;
-  ui.imp={deckId:d?d.id:'new',name:'',lang:'en',text:'',order:'fp',format:'auto',auto:true};
-  ui.view='import';render();updatePreview();
+  ui.imp={deckId:d?d.id:'new',name:'',lang:'en',text:'',order:'fwd',format:'auto',items:[],info:null,busy:false,from:{view:ui.view,tab:ui.tab,deckId:ui.deckId}};
+  ui.view='import';render();
 }
+const impSeg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-act="impSet" data-k="${k}" data-v="${v}" class="${ui.imp[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
 function viewImport(){
   const m=ui.imp;
-  const deckOpts=S.decks.map(d=>`<option value="${d.id}"${m.deckId===d.id?' selected':''}>${esc(d.name)}</option>`).join('');
-  return `<div class="top"><button type="button" class="back" data-act="back">‹ Wstecz</button></div>
-  <h2>Import słówek</h2>
-  <label class="f">Do talii<select id="impDeck" data-imp="deckId"><option value="new"${m.deckId==='new'?' selected':''}>+ Nowa talia</option>${deckOpts}</select></label>
-  ${m.deckId==='new'?`<div class="row"><label class="f grow">Nazwa<input type="text" id="impName" data-imp="name" placeholder="np. Podróże" value="${esc(m.name)}"></label>
-    <label class="f grow">Język<select data-imp="lang">${langOptions(m.lang)}</select></label></div>`:''}
-  <label class="f">Wklej tekst z notatnika<textarea id="impText" data-imp="text" placeholder="apple - jabłko&#10;house = dom&#10;to remember, pamiętać&#10;albo same słówka, jedno pod drugim">${esc(m.text)}</textarea></label>
-  <div class="wrapx"><button type="button" class="btn ghost small" data-act="paste">Wklej ze schowka</button>
-    <label class="btn ghost small" style="cursor:pointer">Wczytaj plik<input type="file" id="impFile" accept=".txt,.csv,.tsv,.md,text/*" hidden></label></div>
-  <section class="tile set">
-    <div class="sub" style="font-weight:800">Format</div>
-    ${segImp('format',[['auto','Auto'],['pairs','Pary'],['words','Same słówka']])}
-    <div class="sub" style="font-weight:800">Kolejność w parach i w słówkach</div>
-    ${segImp('order',[['fp','Obce – polskie'],['pf','Polskie – obce']])}
-    <label class="check"><input type="checkbox" data-imp="auto" ${m.auto?'checked':''}> Brakujące tłumaczenia pobierz automatycznie</label>
-  </section>
-  <section class="tile"><div id="impPrev" class="prev"></div></section>
-  <button type="button" class="btn block" id="impGo" data-act="doImport">Utwórz fiszki</button>`;
+  return `<div class="dtop"><button type="button" class="circ" data-act="back" aria-label="Wstecz">${I.back}</button><span></span></div>
+  <h1>Import słówek</h1>
+  <div class="sub">Wklej listę z notatnika, Excela, Quizleta albo dowolny tekst. Rozpoznam podział na słowo i tłumaczenie, a samo słowo bez tłumaczenia mogę przetłumaczyć automatycznie.</div>
+  <label class="f">Do której talii<select id="impDeck" data-imp="deckId"><option value="new"${m.deckId==='new'?' selected':''}>＋ Nowa talia…</option>${S.decks.map(d=>`<option value="${d.id}"${m.deckId===d.id?' selected':''}>${esc(d.name)} (${langName(d.lang)})</option>`).join('')}</select></label>
+  ${m.deckId==='new'?`<div class="row"><label class="f grow">Nazwa<input type="text" data-imp="name" placeholder="np. Podróże" value="${esc(m.name)}"></label><label class="f grow">Język<select data-imp="lang">${langOptions(m.lang)}</select></label></div>`:''}
+  <label class="f">Tekst do zamiany na fiszki<textarea id="impText" data-imp="text" placeholder="np.&#10;dog - pies&#10;cat – kot&#10;to learn = uczyć się&#10;beautiful">${esc(m.text)}</textarea></label>
+  <div class="wrapx"><label class="btn ghost small" style="cursor:pointer">Wczytaj plik<input type="file" id="impFile" accept=".txt,.csv,.tsv,.md,text/*" hidden></label>
+    <button type="button" class="btn ghost small" data-act="impPaste">Wklej ze schowka</button>
+    <button type="button" class="btn ghost small" data-act="impSample">Przykład</button></div>
+  <section class="tile set"><div class="sub" style="font-weight:600">Format</div>${impSeg('format',[['auto','Auto'],['pairs','Pary'],['words','Same słówka']])}
+    <div class="sub" style="font-weight:600">Kolejność w Twojej liście</div>${impSeg('order',[['fwd','obce – polskie'],['rev','polskie – obce']])}</section>
+  <div id="impPrev" class="set"></div>`;
 }
-const segImp=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-act="impSet" data-k="${k}" data-v="${v}" class="${ui.imp[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
-function updatePreview(){
-  const box=$('#impPrev');if(!box||!ui.imp)return;
-  const items=parseImport(ui.imp.text,ui.imp);
-  const miss=items.filter(x=>!x.a||!x.b).length;
-  const go=$('#impGo');if(go)go.disabled=!items.length;
-  if(!items.length){box.innerHTML='<div class="muted">Podgląd pojawi się po wklejeniu tekstu.</div>';return}
-  box.innerHTML=`<div class="row between"><b>Znaleziono ${items.length} fiszek</b>${miss?`<span class="chip">${miss} bez tłumaczenia</span>`:''}</div>`+
-    items.slice(0,8).map(x=>`<div><b>${esc(x.a)||'<i class="muted">do przetłumaczenia</i>'}</b><span>${esc(x.b)||'<i>do przetłumaczenia</i>'}</span></div>`).join('')+
-    (items.length>8?`<div class="muted">… i ${items.length-8} kolejnych</div>`:'');
+const impMissing=it=>!it.front.trim()||!it.back.trim();
+function impCounts(){const m=ui.imp,ready=m.items.filter(i=>!impMissing(i)).length;return{ready,miss:m.items.length-ready}}
+function impRows(){
+  const m=ui.imp,max=200;
+  return m.items.slice(0,max).map((it,i)=>`<div class="prow"><input type="text" class="${it.front.trim()?'':'miss'}" data-row="${i}" data-f="front" value="${esc(it.front)}" placeholder="obce"><input type="text" class="${it.back.trim()?'':'miss'}" data-row="${i}" data-f="back" value="${esc(it.back)}" placeholder="tłumaczenie"><button type="button" class="del" data-act="impDel" data-i="${i}" aria-label="Usuń">✕</button></div>`).join('')+
+    (m.items.length>max?`<div class="sub">…i ${m.items.length-max} kolejnych (zostaną dodane bez podglądu).</div>`:'');
 }
-async function doImport(){
-  const m=ui.imp,items=parseImport(m.text,m);
-  if(!items.length)return toast('Nie znalazłem żadnych słówek');
-  let deck;
-  if(m.deckId==='new'){deck={id:uid(),name:m.name.trim()||'Nowa talia',lang:m.lang,cards:[]};S.decks.push(deck)}
+function renderImpPreview(){
+  const box=$('#impPrev'),m=ui.imp;if(!box||!m)return;
+  if(!m.items.length){box.innerHTML='<div class="sub">Podgląd pojawi się po wklejeniu tekstu.</div>';return}
+  const c=impCounts(),p=m.info;
+  box.innerHTML=`<h2>Podgląd</h2><div class="sub" id="impInfo"></div><div class="set" id="impRows" style="gap:8px">${impRows()}</div>
+    <button type="button" class="btn blue" id="impTr" data-act="impTr">Przetłumacz brakujące</button>
+    <button type="button" class="btn" id="impAdd" data-act="impAdd">Dodaj fiszki</button>`;
+  updateImpInfo();
+}
+function updateImpInfo(){
+  const m=ui.imp,c=impCounts(),p=m.info,info=$('#impInfo');if(!info)return;
+  info.textContent='Rozpoznano '+m.items.length+' '+plural(m.items.length,'pozycję','pozycje','pozycji')+(p&&p.separatorLabel?' · separator: '+p.separatorLabel:'')+(p&&p.duplicates?' · pominięto duplikatów: '+p.duplicates:'')+(c.miss?' · bez tłumaczenia: '+c.miss:'');
+  const tr=$('#impTr'),add=$('#impAdd');
+  if(tr){tr.hidden=!c.miss;tr.disabled=m.busy}
+  if(add){add.disabled=!c.ready||m.busy;add.textContent='Dodaj '+c.ready+' '+plural(c.ready,'fiszkę','fiszki','fiszek')+(c.miss?' ('+c.miss+' pominę)':'')}
+}
+let impTimer=null;
+function reparse(){
+  const m=ui.imp;if(!m)return;
+  const r=parseImport(m.text,{order:m.order,format:m.format});
+  m.info=r;m.items=r.items.map(i=>({front:i.front,back:i.back}));
+  renderImpPreview();
+}
+async function impTranslate(){
+  const m=ui.imp,lang=m.deckId==='new'?m.lang:(getDeck(m.deckId)||{lang:'en'}).lang;
+  const todo=m.items.filter(impMissing);if(!todo.length)return;
+  if(!navigator.onLine){toast('Tłumaczenie wymaga internetu');return}
+  m.busy=true;let n=0,fail=0;const btn=$('#impTr');
+  for(const it of todo){
+    if(btn)btn.textContent='Tłumaczę… '+(++n)+' / '+todo.length;
+    try{
+      if(!it.back.trim()&&it.front.trim())it.back=await translate(it.front.trim(),lang,'pl');
+      else if(!it.front.trim()&&it.back.trim())it.front=await translate(it.back.trim(),'pl',lang);
+    }catch(e){fail++;if(fail>=3)break}
+    if(ui.view!=='import')return;
+  }
+  m.busy=false;
+  if(btn)btn.textContent='Przetłumacz brakujące';
+  const rows=$('#impRows');if(rows)rows.innerHTML=impRows();updateImpInfo();
+  toast(fail?'Część nie została przetłumaczona. Uzupełnij ją ręcznie w podglądzie.':'Gotowe. Sprawdź tłumaczenia przed dodaniem.');
+}
+function impAdd(){
+  clearTimeout(impTimer);
+  const m=ui.imp;let deck;
+  if(m.deckId==='new'){deck={id:uid(),name:m.name.trim()||langName(m.lang),lang:m.lang,color:S.decks.length%PALETTE.length,cards:[]};S.decks.push(deck)}
   else deck=getDeck(m.deckId);
-  const seen=new Set(deck.cards.map(c=>(c.front||c.back).toLowerCase()));
-  let added=0;
-  items.forEach(x=>{const key=(x.a||x.b).toLowerCase();if(seen.has(key))return;seen.add(key);deck.cards.push(newCard(x.a,x.b));added++});
-  save();
-  ui.deckId=deck.id;ui.view='deck';ui.imp=null;render();
-  const missing=deck.cards.filter(c=>!ready(c)).length;
-  if(m.auto&&missing)await runFill(deck);
-  else toast(`Dodano ${added} fiszek`);
-}
-async function runFill(deck){
-  const total=deck.cards.filter(c=>!ready(c)).length;
-  const d=sheet(`<h2>Tłumaczę słówka</h2><div class="bar"><i id="trBar"></i></div><div class="sub" id="trTxt">0 / ${total}</div>
-    <button type="button" class="btn ghost" data-act="cancelTr">Przerwij</button>`);
-  d.dataset.lock='1';
-  const r=await fillTranslations(deck,(n,t)=>{const b=$('#trBar'),x=$('#trTxt');if(b)b.style.width=(n/t*100)+'%';if(x)x.textContent=n+' / '+t});
-  closeSheet();if(ui.view==='deck')render();
-  toast(r.fail?`Przetłumaczono ${r.done-r.fail} z ${r.total}. Resztę uzupełnisz ręcznie.`:`Gotowe: ${r.total} tłumaczeń`);
+  const exist=new Set(deck.cards.map(c=>(c.front||c.back).toLowerCase()));
+  let added=0,dup=0,skip=0;
+  m.items.forEach(it=>{
+    const f=it.front.trim(),b=it.back.trim();
+    if(!f||!b){skip++;return}
+    if(exist.has(f.toLowerCase())){dup++;return}
+    exist.add(f.toLowerCase());deck.cards.push(newCard(f,b));added++;
+  });
+  save();ui.imp=null;
+  toast('Dodano '+added+' '+plural(added,'fiszkę','fiszki','fiszek')+(dup?' · duplikaty: '+dup:'')+(skip?' · pominięte: '+skip:''));
+  openDeck(deck.id);
 }
 
 /* ---------- akcje ---------- */
-function act(a,d,el){
-  switch(a){
-    case 'tab':ui.tab=d.t;ui.view='main';render();break;
-    case 'back':ui.view='main';ui.imp=null;if(ui.tab==='home')ui.tab='decks';render();break;
-    case 'openDeck':ui.deckId=d.id;ui.view='deck';render();break;
-    case 'set':{const v=isNaN(+d.v)?d.v:+d.v;S.settings[d.k]=v;save();render();break}
-    case 'impSet':ui.imp[d.k]=d.v;render();updatePreview();break;
-    case 'import':openImport(d.deck);break;
-    case 'sample':addSample();break;
-    case 'newDeck':newDeckSheet();break;
-    case 'delDeck':confirmSheet('Usunąć tę talię razem z fiszkami?',()=>{S.decks=S.decks.filter(x=>x.id!==d.deck);save();ui.view='main';ui.tab='decks';render()});break;
-    case 'editCard':editCardSheet(d.deck,d.id);break;
-    case 'fillTr':runFill(getDeck(d.deck));break;
-    case 'cancelTr':cancelTr=true;break;
-    case 'closeSheet':closeSheet();break;
-    case 'testVoice':{const c=d.lang;const cancelled=stopSpeech();ttsReason='';speak({pl:'Cześć, tak brzmi ten lektor.',en:'Hello, this is how I sound.',de:'Hallo, so klinge ich.',es:'Hola, así sueno yo.',fr:'Bonjour, voici ma voix.',it:'Ciao, questa è la mia voce.'}[c]||'Hello',c,c==='pl'?S.settings.rateNative:S.settings.rate).then(ok=>{if(!ok)toast((ttsReason||'Brak dźwięku')+' Sprawdź tryb cichy i głośność.')});break}
-    case 'paste':navigator.clipboard.readText().then(t=>{$('#impText').value=t;ui.imp.text=t;updatePreview()}).catch(()=>toast('Wklej tekst ręcznie w pole powyżej'));break;
-    case 'doImport':doImport();break;
-    case 'backup':{const j=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>toast('Skopiowano kopię danych')).catch(()=>{const s=sheet(`<h2>Kopia danych</h2><textarea id="bk" readonly>${esc(j)}</textarea><button type="button" class="btn" data-act="closeSheet">Zamknij</button>`);const t=$('#bk');t.focus();t.select()})}break;
-    case 'restore':sheet(`<h2>Przywróć z kopii</h2><div class="sub">Wklej wcześniej skopiowane dane. Zastąpią obecne talie.</div><textarea id="rs"></textarea><button type="button" class="btn" data-act="doRestore">Przywróć</button>`);break;
-    case 'doRestore':try{const r=JSON.parse($('#rs').value);if(!r||!Array.isArray(r.decks))throw 0;S=r;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}S=load();closeSheet();render();toast('Przywrócono dane')}catch(e){toast('To nie wygląda na kopię danych')}break;
-    case 'startReview':startSession('review',d.deck,!!d.practice);break;
-    case 'startAuto':startSession('auto',d.deck,false);break;
-    case 'saveDeck':{const n=$('#nd-name').value.trim()||'Nowa talia',l=$('#nd-lang').value;const dk={id:uid(),name:n,lang:l,cards:[]};S.decks.push(dk);save();closeSheet();ui.deckId=dk.id;ui.view='deck';render();break}
-    case 'saveCard':{const dk=getDeck(d.deck),f=$('#ec-front').value.trim(),b=$('#ec-back').value.trim();if(!f&&!b)return toast('Wpisz słowo');
-      if(d.id){const c=dk.cards.find(x=>x.id===d.id);c.front=f;c.back=b}else dk.cards.push(newCard(f,b));
-      save();closeSheet();render();break}
-    case 'delCard':{const dk=getDeck(d.deck);dk.cards=dk.cards.filter(x=>x.id!==d.id);save();closeSheet();render();break}
-  }
+function plusHomeSheet(){
+  sheet(`<h2>Dodaj</h2>
+    <button type="button" class="opt" data-act="newDeck"><b>Nowa talia</b><small>Pusta talia w wybranym języku</small></button>
+    <button type="button" class="opt" data-act="import" data-deck="new"><b>Importuj słówka</b><small>Z notatnika, pliku .txt/.csv, Quizleta lub Excela</small></button>
+    <button type="button" class="opt" data-act="sample"><b>Przykładowa talia</b><small>10 angielskich fiszek na próbę</small></button>`);
 }
-function onInput(e){
-  const t=e.target;
-  if(t.dataset.imp){
-    const k=t.dataset.imp;
-    ui.imp[k]=t.type==='checkbox'?t.checked:t.value;
-    if(k==='deckId'){render();updatePreview()}else if(k==='text')updatePreview();
-  }else if(t.dataset.range){
-    const k=t.dataset.range,v=parseFloat(t.value);S.settings[k]=v;save();
-    const lab=$('#v-'+k);if(lab)lab.textContent=k==='gapMul'?v.toFixed(2)+'×':k==='gapManual'?v+' s':v.toFixed(2);
-    const ex=$('#gapEx');if(ex)ex.innerHTML=gapExamples();
-  }else if(t.dataset.voice){S.settings.voices[t.dataset.voice]=t.value;save()}
-  else if(t.id==='impFile'&&t.files&&t.files[0]){
-    const fr=new FileReader();fr.onload=()=>{ui.imp.text=String(fr.result);const ta=$('#impText');if(ta)ta.value=ui.imp.text;updatePreview()};fr.readAsText(t.files[0]);
-  }
+function plusDeckSheet(){
+  const d=getDeck(ui.deckId),miss=d.cards.filter(c=>!isReady(c)).length;
+  sheet(`<h2>Dodaj do talii</h2>
+    <button type="button" class="opt" data-act="editCard" data-deck="${d.id}" data-id=""><b>Dodaj fiszkę</b><small>Wpisz słowo i tłumaczenie</small></button>
+    <button type="button" class="opt" data-act="import" data-deck="${d.id}"><b>Importuj fiszki</b><small>Z notatnika, pliku lub schowka</small></button>
+    ${miss?`<button type="button" class="opt" data-act="fillTr" data-deck="${d.id}"><b>Uzupełnij tłumaczenia (${miss})</b><small>Pobierz brakujące automatycznie</small></button>`:''}`);
 }
-function confirmSheet(msg,yes){
-  sheet(`<h2>${esc(msg)}</h2><button type="button" class="btn red" id="cfYes">Tak, usuń</button><button type="button" class="btn ghost" data-act="closeSheet">Anuluj</button>`);
+function menuDeckSheet(){
+  const d=getDeck(ui.deckId);
+  sheet(`<h2>Ustawienia talii</h2>
+    <label class="f">Nazwa<input type="text" id="md-name" value="${esc(d.name)}"></label>
+    <label class="f">Język<select id="md-lang">${langOptions(d.lang)}</select></label>
+    <div class="sub" style="font-weight:600">Kolor</div>
+    <div class="swatches">${PALETTE.map((c,i)=>`<button type="button" class="sw${i===d.color?' on':''}" style="--c:${c}" data-act="pickColor" data-i="${i}" aria-label="Kolor ${i+1}"></button>`).join('')}</div>
+    <button type="button" class="btn" data-act="saveMeta">Zapisz</button>
+    <button type="button" class="btn ghost" data-act="resetDeck">Zacznij postęp od nowa</button>
+    <button type="button" class="btn ghost danger" data-act="delDeck" data-deck="${d.id}">Usuń talię</button>`);
+}
+function confirmSheet(msg,yes,label){
+  sheet(`<h2>${esc(msg)}</h2><button type="button" class="btn red" id="cfYes">${label||'Tak, usuń'}</button><button type="button" class="btn ghost" data-act="closeSheet">Anuluj</button>`);
   $('#cfYes').onclick=()=>{closeSheet();yes()};
-}
-function newDeckSheet(){
-  sheet(`<h2>Nowa talia</h2><label class="f">Nazwa<input type="text" id="nd-name" placeholder="np. Podróże"></label>
-    <label class="f">Język<select id="nd-lang">${langOptions('en')}</select></label>
-    <button type="button" class="btn" data-act="saveDeck">Utwórz</button>`);
 }
 function editCardSheet(deckId,id){
   const dk=getDeck(deckId),c=id?dk.cards.find(x=>x.id===id):{front:'',back:''};
@@ -640,8 +763,86 @@ function editCardSheet(deckId,id){
 }
 function addSample(){
   const pairs=[['apple','jabłko'],['house','dom'],['thank you','dziękuję'],['beautiful','piękny'],['tomorrow','jutro'],['to remember','pamiętać'],['extraordinary','niezwykły'],['How much is it?','Ile to kosztuje?'],['I would like a coffee, please.','Poproszę kawę.'],['See you later','Do zobaczenia']];
-  S.decks.push({id:uid(),name:'Angielski na start',lang:'en',cards:pairs.map(p=>newCard(p[0],p[1]))});
-  save();ui.tab='home';render();toast('Dodano przykładową talię');
+  S.decks.push({id:uid(),name:'Angielski na start',lang:'en',color:S.decks.length%PALETTE.length,cards:pairs.map(p=>newCard(p[0],p[1]))});
+  save();ui.tab='home';ui.view='main';render();toast('Dodano przykładową talię');
+}
+async function runFill(deck){
+  const total=deck.cards.filter(c=>!isReady(c)).length;
+  sheet(`<h2>Tłumaczę słówka</h2><div class="bar"><i id="trBar"></i></div><div class="sub" id="trTxt">0 / ${total}</div><button type="button" class="btn ghost" data-act="cancelTr">Przerwij</button>`,true);
+  const r=await fillTranslations(deck,(n,t)=>{const b=$('#trBar'),x=$('#trTxt');if(b)b.style.width=(n/t*100)+'%';if(x)x.textContent=n+' / '+t});
+  closeSheet();if(ui.view==='deck')render();
+  toast(r.fail?`Przetłumaczono ${r.done-r.fail} z ${r.total}. Resztę uzupełnisz ręcznie.`:`Gotowe: ${r.total} tłumaczeń`);
+}
+function act(a,d,el){
+  switch(a){
+    case 'tab':ui.tab=d.t;ui.view='main';render();break;
+    case 'back':{
+      if(ui.view==='import'){const f=ui.imp&&ui.imp.from;ui.imp=null;if(f&&f.view==='deck'&&getDeck(f.deckId)){openDeck(f.deckId);return}ui.view='main';render();return}
+      ui.view='main';render();break}
+    case 'openDeck':openDeck(d.id);break;
+    case 'togLv':{const lv=+d.lv;ui.picked=new Set();ui.sel.has(lv)?ui.sel.delete(lv):ui.sel.add(lv);refreshDeckSel();const cl=$('#cardList');if(cl)cl.innerHTML=cardRows(getDeck(ui.deckId));break}
+    case 'pick':{ui.picked.has(d.id)?ui.picked.delete(d.id):ui.picked.add(d.id);el.classList.toggle('pk',ui.picked.has(d.id));refreshDeckSel();break}
+    case 'clearPick':ui.picked=new Set();render();break;
+    case 'togList':ui.listOpen=!ui.listOpen;render();break;
+    case 'showAll':ui.showAll=true;{const cl=$('#cardList');if(cl)cl.innerHTML=cardRows(getDeck(ui.deckId))}break;
+    case 'plusHome':plusHomeSheet();break;
+    case 'plusDeck':plusDeckSheet();break;
+    case 'menuDeck':menuDeckSheet();break;
+    case 'pickColor':{document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b===el));ui.tmpColor=+d.i;break}
+    case 'saveMeta':{const dk=getDeck(ui.deckId);dk.name=$('#md-name').value.trim()||dk.name;dk.lang=$('#md-lang').value;if(ui.tmpColor!=null)dk.color=ui.tmpColor;ui.tmpColor=null;save();closeSheet();render();break}
+    case 'resetDeck':confirmSheet('Zacząć postęp tej talii od nowa?',()=>{const dk=getDeck(ui.deckId);dk.cards.forEach(c=>{c.box=1;c.due=dayNum();c.seen=0;c.lapses=0;c.miss=false});save();openDeck(dk.id)},'Tak, zacznij od nowa');break;
+    case 'import':closeSheet();openImport(d.deck);break;
+    case 'sample':closeSheet();addSample();break;
+    case 'newDeck':newDeckSheet();break;
+    case 'delDeck':confirmSheet('Usunąć tę talię razem z fiszkami?',()=>{S.decks=S.decks.filter(x=>x.id!==d.deck);save();ui.view='main';ui.tab='home';render()});break;
+    case 'editCard':closeSheet();editCardSheet(d.deck,d.id);break;
+    case 'fillTr':closeSheet();runFill(getDeck(d.deck));break;
+    case 'cancelTr':cancelTr=true;break;
+    case 'closeSheet':closeSheet();break;
+    case 'set':{S.settings[d.k]=isNaN(+d.v)?d.v:+d.v;save();if(d.k==='theme')applyTheme();render();break}
+    case 'testVoice':{const c=d.lang;stopSpeech();ttsReason='';speak({pl:'Cześć, tak brzmi ten lektor.',en:'Hello, this is how I sound.',de:'Hallo, so klinge ich.',es:'Hola, así sueno yo.',fr:'Bonjour, voici ma voix.',it:'Ciao, questa è la mia voce.'}[c]||'Hello',c,c==='pl'?S.settings.rateNative:S.settings.rate).then(ok=>{if(!ok)toast((ttsReason||'Brak dźwięku')+' Sprawdź tryb cichy i głośność.')});break}
+    case 'impSet':ui.imp[d.k]=d.v;render();reparse();break;
+    case 'impPaste':navigator.clipboard.readText().then(t=>{if(!t)return toast('Schowek jest pusty');ui.imp.text=t;const ta=$('#impText');if(ta)ta.value=t;reparse()}).catch(()=>toast('Wklej tekst ręcznie w pole powyżej'));break;
+    case 'impSample':{ui.imp.text=SAMPLE_TEXT;const ta=$('#impText');if(ta)ta.value=SAMPLE_TEXT;reparse();break}
+    case 'impDel':{ui.imp.items.splice(+d.i,1);const rows=$('#impRows');if(rows)rows.innerHTML=impRows();updateImpInfo();break}
+    case 'impTr':impTranslate();break;
+    case 'impAdd':impAdd();break;
+    case 'backup':{const j=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>toast('Skopiowano kopię danych')).catch(()=>{sheet(`<h2>Kopia danych</h2><textarea id="bk" readonly>${esc(j)}</textarea><button type="button" class="btn" data-act="closeSheet">Zamknij</button>`);const t=$('#bk');t.focus();t.select()})}break;
+    case 'restore':sheet(`<h2>Przywróć z kopii</h2><div class="sub">Wklej wcześniej skopiowane dane. Zastąpią obecne talie.</div><textarea id="rs"></textarea><button type="button" class="btn" data-act="doRestore">Przywróć</button>`);break;
+    case 'doRestore':try{const r=JSON.parse($('#rs').value);if(!r||!Array.isArray(r.decks))throw 0;S=normalize(r);save();closeSheet();applyTheme();render();toast('Przywrócono dane')}catch(e){toast('To nie wygląda na kopię danych')}break;
+    case 'startReview':startSession('review',d.deck,{fromDeck:!!d.from,practice:!!d.practice});break;
+    case 'startAuto':startSession('auto',d.deck,{fromDeck:!!d.from});break;
+    case 'saveDeck':{const n=$('#nd-name').value.trim()||'Nowa talia',l=$('#nd-lang').value;const dk={id:uid(),name:n,lang:l,color:S.decks.length%PALETTE.length,cards:[]};S.decks.push(dk);save();closeSheet();openDeck(dk.id);break}
+    case 'saveCard':{const dk=getDeck(d.deck),f=$('#ec-front').value.trim(),b=$('#ec-back').value.trim();if(!f&&!b)return toast('Wpisz słowo');
+      if(d.id){const c=dk.cards.find(x=>x.id===d.id);c.front=f;c.back=b}else dk.cards.push(newCard(f,b));
+      save();closeSheet();render();break}
+    case 'delCard':{const dk=getDeck(d.deck);dk.cards=dk.cards.filter(x=>x.id!==d.id);ui.picked.delete(d.id);save();closeSheet();render();break}
+  }
+}
+function onInput(e){
+  const t=e.target;
+  if(t.dataset.imp){
+    const k=t.dataset.imp;ui.imp[k]=t.value;
+    if(k==='deckId'){render();reparse()}
+    else if(k==='text'){clearTimeout(impTimer);impTimer=setTimeout(reparse,250)}
+  }else if(t.dataset.row!==undefined){
+    const it=ui.imp.items[+t.dataset.row];if(it){it[t.dataset.f]=t.value;t.classList.toggle('miss',!t.value.trim());updateImpInfo()}
+  }else if(t.id==='qBox'){
+    ui.q=t.value;const cl=$('#cardList'),d=getDeck(ui.deckId);if(cl&&d)cl.innerHTML=cardRows(d);
+  }else if(t.dataset.range){
+    const k=t.dataset.range,v=parseFloat(t.value);S.settings[k]=v;save();
+    const lab=$('#v-'+k);if(lab)lab.textContent=k==='gapMul'?v.toFixed(2)+'×':k==='gapManual'?v+' s':v.toFixed(2);
+    const ex=$('#gapEx');if(ex)ex.innerHTML=gapExamples();
+  }else if(t.dataset.voice!==undefined&&t.tagName==='SELECT'){S.settings.voices[t.dataset.voice]=t.value;save()}
+  else if(t.dataset.name){S.settings.name=t.value;save()}
+  else if(t.id==='impFile'&&t.files&&t.files[0]){
+    const fr=new FileReader();fr.onload=()=>{ui.imp.text=String(fr.result);const ta=$('#impText');if(ta)ta.value=ui.imp.text;reparse()};fr.readAsText(t.files[0]);
+  }
+}
+function newDeckSheet(){
+  sheet(`<h2>Nowa talia</h2><label class="f">Nazwa<input type="text" id="nd-name" placeholder="np. Podróże"></label>
+    <label class="f">Język<select id="nd-lang">${langOptions('en')}</select></label>
+    <button type="button" class="btn" data-act="saveDeck">Utwórz</button>`);
 }
 
 /* ---------- lekcja ---------- */
@@ -650,27 +851,35 @@ function lockScreen(){try{navigator.wakeLock&&navigator.wakeLock.request('screen
 function unlockScreen(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(ses&&document.visibilityState==='visible')lockScreen()});
 
-function startSession(mode,deckId,practice){
-  const t=dayNum();
+function startSession(mode,deckId,opts){
+  opts=opts||{};const t=dayNum();
   const decks=deckId?[getDeck(deckId)]:S.decks;
   let items=[];
-  decks.forEach(d=>d.cards.forEach(c=>{if(ready(c))items.push({d,c})}));
-  if(mode==='review'){
-    let due=items.filter(x=>x.c.due<=t);
-    if(due.length)due=shuffle(due).sort((a,b)=>a.c.box-b.c.box);
-    else if(practice)due=shuffle(items).sort((a,b)=>a.c.due-b.c.due).slice(0,10);
-    items=due.slice(0,S.settings.sessionSize);
-  }else items=shuffle(items).slice(0,Math.max(30,S.settings.sessionSize));
+  if(opts.fromDeck&&deckId){
+    const d=getDeck(deckId);
+    items=selectedCards(d).map(c=>({d,c}));
+    if(mode==='auto'&&!items.length)items=d.cards.filter(isReady).map(c=>({d,c}));
+    items=mode==='review'?shuffle(items).sort((a,b)=>lvOf(a.c)-lvOf(b.c)):shuffle(items);
+  }else{
+    decks.forEach(d=>d.cards.forEach(c=>{if(isReady(c))items.push({d,c})}));
+    if(mode==='review'){
+      let due=items.filter(x=>isDue(x.c,t));
+      if(due.length)due=shuffle(due).sort((a,b)=>lvOf(a.c)-lvOf(b.c));
+      else if(opts.practice)due=shuffle(items).sort((a,b)=>a.c.due-b.c.due).slice(0,10);
+      items=due.slice(0,S.settings.sessionSize);
+    }else items=shuffle(items).slice(0,Math.max(30,S.settings.sessionSize));
+  }
   if(!items.length)return toast(mode==='review'?'Na dziś nie ma powtórek':'Brak gotowych fiszek');
-  ses={mode,practice:!!(practice&&mode==='review'&&!items.some(x=>x.c.due<=t)),queue:items.map(x=>({did:x.d.id,cid:x.c.id,retry:false})),i:0,ok:0,bad:0,back:{view:ui.view,tab:ui.tab}};
+  const practice=mode==='review'&&items.every(x=>!isDue(x.c,t));
+  ses={mode,practice,queue:items.map(x=>({did:x.d.id,cid:x.c.id,retry:false})),i:0,ok:0,bad:0,back:{view:ui.view,tab:ui.tab,deckId:ui.deckId}};
   ui.view='session';paused=false;skipWait=false;ttsWarned=false;ttsReason='';
   drawSession();lockScreen();playCurrent();
 }
 function drawSession(){
-  root.innerHTML=`<div class="ses${ses&&ses.mode==='auto'?' auto':''}">
-    <div class="ses-top"><button type="button" class="x" data-act="" id="sX" aria-label="Zakończ">${I.x}</button><div class="bar"><i id="sProg"></i></div><span class="sub" id="sCount" style="font-weight:800;min-width:3.2em;text-align:right"></span></div>
+  root.innerHTML=`<div class="ses">
+    <div class="ses-top"><button type="button" class="x" id="sX" aria-label="Zakończ">${I.x}</button><div class="bar"><i id="sProg"></i></div><span class="sub" id="sCount" style="font-weight:600;min-width:3.2em;text-align:right"></span></div>
     <div class="ses-mid">
-      <div class="face"><span class="chip" id="sChip"></span><div class="q" id="sQ"></div><div class="a" id="sA" hidden></div>
+      <div class="face"><div class="chips"><span class="chip" id="sChip"></span><span class="chip dc" id="sLv"></span></div><div class="q" id="sQ"></div><div class="a" id="sA" hidden></div>
         <button type="button" class="spk" id="sSpk" aria-label="Odtwórz">${I.spk}</button></div>
       <div class="gap" id="sGap" hidden><div class="bar blue"><i id="sGapI"></i></div><div class="hint" id="sHint"></div></div>
     </div>
@@ -680,8 +889,11 @@ function drawSession(){
 }
 function endSession(finished){
   runId++;stopSpeech();unlockScreen();
-  const was=ses;ses=null;ui.view=was?was.back.view:'main';ui.tab=was?was.back.tab:'home';
-  if(was&&!finished&&ui.view==='session'){ui.view='main'}
+  const was=ses;ses=null;
+  if(was){ui.view=was.back.view==='session'?'main':was.back.view;ui.tab=was.back.tab;ui.deckId=was.back.deckId;
+    if(ui.view==='deck'&&getDeck(ui.deckId)){const d=getDeck(ui.deckId),t=dayNum();ui.picked=new Set();ui.sel=new Set(d.cards.filter(c=>isReady(c)&&isDue(c,t)).map(lvOf))}
+    else if(ui.view==='deck')ui.view='main'}
+  else ui.view='main';
   render();
 }
 function wait(ms,onTick,id){
@@ -722,27 +934,25 @@ async function playCurrent(){
   const {d,c}=k,lang=d.lang,s=S.settings;
   const fwd=s.direction==='mix'?Math.random()<.5:s.direction==='fwd';
   ses.fwd=fwd;ses.card=c;ses.lang=lang;
+  $('.ses').style.setProperty('--dc',dcol(d));
   $('#sProg').style.width=(ses.i/ses.queue.length*100)+'%';
   $('#sCount').textContent=(ses.i+1)+'/'+ses.queue.length;
   $('#sChip').textContent=fwd?langName(lang)+' → polski':'polski → '+langName(lang).toLowerCase();
+  $('#sLv').textContent=lvOf(c)>=MASTER?'opanowana':lvOf(c)+' lv';
   $('#sQ').textContent=fwd?c.front:c.back;$('#sQ').className='q '+(fwd?'fr':'pl');
   const A=$('#sA');A.hidden=true;A.textContent=fwd?c.back:c.front;A.className='a '+(fwd?'pl':'fr');
   $('#sGap').hidden=true;
   if(ses.mode==='auto')setBot(autoBar());
-  else{setBot(`<button type="button" class="btn ghost round" id="sPauseR" aria-label="Pauza">${I.pause}</button><button type="button" class="btn blue" id="sShow">Pokaż odpowiedź</button>`);$('#sShow').onclick=()=>{paused=false;try{speechSynthesis.resume()}catch(e){}skipWait=true}}
-  /* 1. lektor czyta pytanie */
+  else{setBot(`<button type="button" class="circ round" id="sPauseR" aria-label="Pauza">${I.pause}</button><button type="button" class="btn blue" id="sShow">Pokaż odpowiedź</button>`);$('#sShow').onclick=()=>{paused=false;try{speechSynthesis.resume()}catch(e){}skipWait=true}}
   if(fwd){
     for(let n=0;n<s.repeats;n++){
       if(!await say(c.front,lang,s.rate,id))return;
       if(n<s.repeats-1&&!await wait(600,null,id))return;
     }
   }else if(!await say(c.back,'pl',s.rateNative,id))return;
-  /* 2. odstęp na wypowiedzenie */
-  const ms=gapFor(c.front)*1000;
-  $('#sGap').hidden=false;
-  $('#sHint').textContent=fwd?'Powtórz na głos':'Powiedz po: '+langName(lang).toLowerCase();
-  if(!await wait(ms,p=>{const g=$('#sGapI');if(g)g.style.width=(p*100)+'%';const h=$('#sHint');if(h)h.textContent=(fwd?'Powtórz na głos':'Powiedz po: '+langName(lang).toLowerCase())+' · '+Math.ceil((1-p)*ms/1000)+' s'},id))return;
-  /* 3. odpowiedź */
+  const ms=gapFor(c.front)*1000,hint=fwd?'Powtórz na głos':'Powiedz po: '+langName(lang).toLowerCase();
+  $('#sGap').hidden=false;$('#sHint').textContent=hint;
+  if(!await wait(ms,p=>{const g=$('#sGapI');if(g)g.style.width=(p*100)+'%';const h=$('#sHint');if(h)h.textContent=hint+' · '+Math.ceil((1-p)*ms/1000)+' s'},id))return;
   $('#sGap').hidden=true;A.hidden=false;
   if(ses.mode==='review')setBot('');
   if(fwd){if(!await say(c.back,'pl',s.rateNative,id))return}
@@ -755,10 +965,9 @@ async function playCurrent(){
   $('#sNo').onclick=()=>gradeCur(false);$('#sYes').onclick=()=>gradeCur(true);
 }
 function autoBar(){
-  return `<button type="button" class="btn ghost round" id="sPrev" aria-label="Poprzednia">${I.prev}</button>
+  return `<button type="button" class="circ round" id="sPrev" aria-label="Poprzednia">${I.prev}</button>
   <button type="button" class="btn blue round" id="sPause" aria-label="Pauza">${paused?I.play:I.pause}</button>
-  <button type="button" class="btn ghost round" id="sNext" aria-label="Następna">${I.next}</button>`;
-  /* uchwyty podpinane poniżej */
+  <button type="button" class="circ round" id="sNext" aria-label="Następna">${I.next}</button>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('#sPrev,#sPause,#sNext,#sPauseR');if(!b||!ses)return;
@@ -771,7 +980,7 @@ function replay(){
   const A=$('#sA');
   if(ses.mode==='review'&&A&&A.hidden)return;
   const c=ses.card;stopSpeech();
-  const id=runId;(async()=>{const sp=$('#sSpk');sp&&sp.classList.add('on');await speak(c.front,ses&&ses.lang,S.settings.rate);sp&&sp.classList.remove('on')})();
+  (async()=>{const sp=$('#sSpk');sp&&sp.classList.add('on');await speak(c.front,ses&&ses.lang,S.settings.rate);sp&&sp.classList.remove('on')})();
 }
 function gradeCur(ok){
   const k=cur();if(!k)return;
@@ -791,18 +1000,17 @@ function next(){
 function finish(){
   runId++;stopSpeech();unlockScreen();
   const r=ses;if(r.mode==='auto')markStudy(r.queue.length);
-  const total=r.ok+r.bad;
   root.innerHTML=`<div class="ses"><div class="ses-mid done" style="align-items:center">${I.cup}
-    <h2 style="font-size:1.8rem">Lekcja ukończona!</h2>
-    ${r.mode==='review'?`<div class="stat"><div class="tile"><b class="ink-green">${r.ok}</b><span class="sub">umiem</span></div><div class="tile"><b style="color:var(--ink-red)">${r.bad}</b><span class="sub">do powtórki</span></div></div>`
+    <h1>Lekcja ukończona!</h1>
+    ${r.mode==='review'?`<div class="stat"><div class="tile"><b style="color:var(--accent)">${r.ok}</b><span class="sub">umiem</span></div><div class="tile"><b style="color:var(--pink)">${r.bad}</b><span class="sub">do powtórki</span></div></div>`
     :`<div class="muted">Przesłuchane fiszki: ${r.queue.length}</div>`}
-    <div class="pill">${I.flame}<b>${streakNow()}</b> dni z rzędu</div></div>
+    <div class="streak">${I.flame}<span>${streakNow()} dni z rzędu</span></div></div>
     <div class="ses-bot"><button type="button" class="btn" id="sDone">Dalej</button></div></div>`;
   $('#sDone').onclick=()=>endSession(true);
 }
 
 /* ---------- start ---------- */
-render();initRemote();
+applyTheme();render();initRemote();
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.__fiszki={parseImport,gapFor,gradeCard,S:()=>S,startSession};
 })();
