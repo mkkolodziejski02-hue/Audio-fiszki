@@ -181,6 +181,20 @@ input[type=range]{width:100%;accent-color:var(--accent);height:32px}
 .ses-bot .btn{flex:1;padding:18px}
 .round{width:60px;height:60px;border-radius:50%;padding:0!important;flex:none!important;display:grid;place-items:center}
 .round svg{width:26px;height:26px}
+.stage{perspective:1200px;height:min(440px,58vh);position:relative}
+.swipe{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .25s}
+.swipe.enter{animation:cardin .3s}
+@keyframes cardin{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.card3d{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,.2,.2,1)}
+.card3d.flipped{transform:rotateY(180deg)}
+.cf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);border-left:5px solid var(--dc,var(--accent));border-radius:26px;background:var(--surface);padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;overflow:hidden}
+.cf.back{transform:rotateY(180deg)}
+.cf .q,.cf .a{font-weight:700;overflow-wrap:anywhere}
+.cf .a{color:var(--dc,var(--accent))}
+.stamp{position:absolute;top:20px;z-index:5;padding:6px 14px;border:3px solid;border-radius:12px;font-weight:800;letter-spacing:.06em;opacity:0;pointer-events:none}
+.stamp.ok{left:18px;color:var(--accent);border-color:var(--accent);transform:rotate(-12deg)}
+.stamp.no{right:18px;color:var(--pink);border-color:var(--pink);transform:rotate(12deg)}
+.rhint{text-align:center;color:var(--muted);font-size:.95rem;min-height:1.4em}
 .done{align-items:center;text-align:center;gap:14px}
 .stat{display:flex;gap:12px;width:100%}.stat .tile{flex:1;text-align:center}.stat b{display:block;font-size:2rem;font-weight:600}
 .cup{width:120px;height:120px}
@@ -876,8 +890,23 @@ function startSession(mode,deckId,opts){
   drawSession();lockScreen();playCurrent();
 }
 function drawSession(){
-  root.innerHTML=`<div class="ses">
-    <div class="ses-top"><button type="button" class="x" id="sX" aria-label="Zakończ">${I.x}</button><div class="bar"><i id="sProg"></i></div><span class="sub" id="sCount" style="font-weight:600;min-width:3.2em;text-align:right"></span></div>
+  const top=`<div class="ses-top"><button type="button" class="x" id="sX" aria-label="Zakończ">${I.x}</button><div class="bar"><i id="sProg"></i></div><span class="sub" id="sCount" style="font-weight:600;min-width:3.2em;text-align:right"></span></div>`;
+  if(ses.mode==='review'){
+    root.innerHTML=`<div class="ses">${top}
+      <div class="ses-mid"><div class="stage"><div class="swipe" id="swipe"><div class="card3d" id="card3d">
+        <div class="cf front"><div class="chips cchips"></div><div class="q" id="rQ"></div><button type="button" class="spk" id="sSpk" aria-label="Odtwórz">${I.spk}</button></div>
+        <div class="cf back"><div class="chips cchips"></div><div class="a" id="rA"></div><button type="button" class="spk" id="sSpkB" aria-label="Odtwórz">${I.spk}</button></div></div>
+        <div class="stamp ok" id="stOk">UMIEM</div><div class="stamp no" id="stNo">JESZCZE NIE</div></div></div>
+        <div class="rhint" id="rHint"></div></div>
+      <div class="ses-bot"><button type="button" class="btn red" id="sNo" disabled>Jeszcze nie</button><button type="button" class="btn" id="sYes" disabled>Umiem</button></div></div>`;
+    $('#sX').onclick=()=>endSession(false);
+    $('#sSpk').onclick=e=>{e.stopPropagation();if(ses){stopSpeech();speak(ses.qText,ses.qLang,ses.qRate)}};
+    $('#sSpkB').onclick=e=>{e.stopPropagation();if(ses&&ses.flipped){stopSpeech();speak(ses.aText,ses.aLang,ses.aRate)}};
+    $('#sNo').onclick=()=>fling(false);$('#sYes').onclick=()=>fling(true);
+    bindSwipe();
+    return;
+  }
+  root.innerHTML=`<div class="ses">${top}
     <div class="ses-mid">
       <div class="face"><div class="chips"><span class="chip" id="sChip"></span><span class="chip dc" id="sLv"></span></div><div class="q" id="sQ"></div><div class="a" id="sA" hidden></div>
         <button type="button" class="spk" id="sSpk" aria-label="Odtwórz">${I.spk}</button></div>
@@ -886,6 +915,70 @@ function drawSession(){
     <div class="ses-bot" id="sBot"></div></div>`;
   $('#sX').onclick=()=>endSession(false);
   $('#sSpk').onclick=replay;
+}
+/* --- zwykła nauka: obracana fiszka, przesuwanie jak w Tinderze --- */
+async function showReviewCard(id,c,d,fwd){
+  const s=S.settings,lang=d.lang;
+  ses.flipped=false;ses.unlocked=false;ses.busy=false;
+  const sw=$('#swipe'),c3=$('#card3d');
+  sw.style.transition='none';sw.style.transform='';c3.style.transition='none';c3.classList.remove('flipped');
+  void c3.offsetWidth;c3.style.transition='';sw.style.transition='';
+  sw.classList.remove('enter');void sw.offsetWidth;sw.classList.add('enter');
+  $('#stOk').style.opacity=0;$('#stNo').style.opacity=0;
+  const chip=fwd?langName(lang)+' → polski':'polski → '+langName(lang).toLowerCase();
+  const lv=lvOf(c)>=MASTER?'opanowana':lvOf(c)+' lv';
+  document.querySelectorAll('.cchips').forEach(e=>{e.innerHTML=`<span class="chip">${esc(chip)}</span><span class="chip dc">${lv}</span>`});
+  const q=fwd?c.front:c.back,a=fwd?c.back:c.front;
+  $('#rQ').textContent=q;$('#rQ').className='q '+(fwd?'fr':'pl');
+  $('#rA').textContent=a;$('#rA').className='a '+(fwd?'pl':'fr');
+  $('#sYes').disabled=true;$('#sNo').disabled=true;
+  $('#rHint').textContent='Stuknij fiszkę, aby zobaczyć tłumaczenie';
+  ses.qText=q;ses.qLang=fwd?lang:'pl';ses.qRate=fwd?s.rate:s.rateNative;
+  ses.aText=a;ses.aLang=fwd?'pl':lang;ses.aRate=fwd?s.rateNative:s.rate;
+  await say(q,ses.qLang,ses.qRate,id);
+}
+function flipCard(){
+  if(!ses||ses.mode!=='review'||ses.busy)return;
+  ses.flipped=!ses.flipped;ses.unlocked=true;
+  $('#card3d').classList.toggle('flipped',ses.flipped);
+  $('#sYes').disabled=false;$('#sNo').disabled=false;
+  $('#rHint').textContent=ses.flipped?'Przesuń w prawo, jeśli umiesz, w lewo, jeśli nie. Stuknij, aby wrócić do pytania.':'Przesuń w prawo, jeśli umiesz, w lewo, jeśli nie. Stuknij, aby zobaczyć tłumaczenie.';
+  stopSpeech();
+  const id=ses.flipped?'sSpkB':'sSpk',sp=$('#'+id);sp&&sp.classList.add('on');
+  speak(ses.flipped?ses.aText:ses.qText,ses.flipped?ses.aLang:ses.qLang,ses.flipped?ses.aRate:ses.qRate).then(()=>{const b=$('#'+id);b&&b.classList.remove('on')});
+}
+function fling(ok){
+  if(!ses||!ses.unlocked||ses.busy)return;
+  ses.busy=true;
+  const sw=$('#swipe'),w=window.innerWidth;
+  sw.style.transition='transform .28s ease-in';
+  sw.style.transform=`translateX(${ok?w:-w}px) rotate(${ok?22:-22}deg)`;
+  setTimeout(()=>{if(ses)gradeCur(ok)},240);
+}
+function bindSwipe(){
+  const sw=$('#swipe');let sx=0,sy=0,dx=0,drag=false,moved=false;
+  const stamps=d=>{const k=Math.min(1,Math.abs(d)/110);$('#stOk').style.opacity=d>0?k:0;$('#stNo').style.opacity=d<0?k:0};
+  sw.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.spk')||ses.busy)return;
+    drag=true;moved=false;sx=e.clientX;sy=e.clientY;dx=0;
+    try{sw.setPointerCapture(e.pointerId)}catch(x){}
+  });
+  sw.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    dx=e.clientX-sx;
+    if(Math.abs(dx)>8||Math.abs(e.clientY-sy)>8)moved=true;
+    if(!ses.unlocked||Math.abs(dx)<4)return;
+    sw.style.transition='none';
+    sw.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;stamps(dx);
+  });
+  const end=e=>{
+    if(!drag)return;drag=false;
+    if(!moved){flipCard();return}
+    if(ses.unlocked&&Math.abs(dx)>90){stamps(dx);fling(dx>0);return}
+    sw.style.transition='transform .25s';sw.style.transform='';stamps(0);
+  };
+  sw.addEventListener('pointerup',end);
+  sw.addEventListener('pointercancel',()=>{drag=false;sw.style.transition='transform .25s';sw.style.transform='';stamps(0)});
 }
 function endSession(finished){
   runId++;stopSpeech();unlockScreen();
@@ -937,13 +1030,13 @@ async function playCurrent(){
   $('.ses').style.setProperty('--dc',dcol(d));
   $('#sProg').style.width=(ses.i/ses.queue.length*100)+'%';
   $('#sCount').textContent=(ses.i+1)+'/'+ses.queue.length;
+  if(ses.mode==='review')return showReviewCard(id,c,d,fwd);
   $('#sChip').textContent=fwd?langName(lang)+' → polski':'polski → '+langName(lang).toLowerCase();
   $('#sLv').textContent=lvOf(c)>=MASTER?'opanowana':lvOf(c)+' lv';
   $('#sQ').textContent=fwd?c.front:c.back;$('#sQ').className='q '+(fwd?'fr':'pl');
   const A=$('#sA');A.hidden=true;A.textContent=fwd?c.back:c.front;A.className='a '+(fwd?'pl':'fr');
   $('#sGap').hidden=true;
-  if(ses.mode==='auto')setBot(autoBar());
-  else{setBot(`<button type="button" class="circ round" id="sPauseR" aria-label="Pauza">${I.pause}</button><button type="button" class="btn blue" id="sShow">Pokaż odpowiedź</button>`);$('#sShow').onclick=()=>{paused=false;try{speechSynthesis.resume()}catch(e){}skipWait=true}}
+  setBot(autoBar());
   if(fwd){
     for(let n=0;n<s.repeats;n++){
       if(!await say(c.front,lang,s.rate,id))return;
@@ -954,15 +1047,10 @@ async function playCurrent(){
   $('#sGap').hidden=false;$('#sHint').textContent=hint;
   if(!await wait(ms,p=>{const g=$('#sGapI');if(g)g.style.width=(p*100)+'%';const h=$('#sHint');if(h)h.textContent=hint+' · '+Math.ceil((1-p)*ms/1000)+' s'},id))return;
   $('#sGap').hidden=true;A.hidden=false;
-  if(ses.mode==='review')setBot('');
   if(fwd){if(!await say(c.back,'pl',s.rateNative,id))return}
   else if(!await say(c.front,lang,s.rate,id))return;
-  if(ses.mode==='auto'){
-    if(!await wait(1200,null,id))return;
-    return next();
-  }
-  setBot(`<button type="button" class="btn red" id="sNo">Jeszcze nie</button><button type="button" class="btn" id="sYes">Umiem</button>`);
-  $('#sNo').onclick=()=>gradeCur(false);$('#sYes').onclick=()=>gradeCur(true);
+  if(!await wait(1200,null,id))return;
+  next();
 }
 function autoBar(){
   return `<button type="button" class="circ round" id="sPrev" aria-label="Poprzednia">${I.prev}</button>
@@ -970,7 +1058,7 @@ function autoBar(){
   <button type="button" class="circ round" id="sNext" aria-label="Następna">${I.next}</button>`;
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('#sPrev,#sPause,#sNext,#sPauseR');if(!b||!ses)return;
+  const b=e.target.closest('#sPrev,#sPause,#sNext');if(!b||!ses)return;
   if(b.id==='sPrev'){ses.i=Math.max(0,ses.i-1);playCurrent()}
   else if(b.id==='sNext')next();
   else{paused=!paused;try{paused?speechSynthesis.pause():speechSynthesis.resume()}catch(x){}b.innerHTML=paused?I.play:I.pause}
