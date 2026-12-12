@@ -247,7 +247,7 @@ const ring=(pct,color,size)=>{const r=18,c=2*Math.PI*r;return `<svg class="ring"
 
 /* ---------- stan i zapis ---------- */
 const LS='fiszki-audio-v1';
-const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{},theme:'auto',name:'Mateusz'};
+const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{},theme:'auto',name:'Mateusz',keepAlive:1,leadIn:700};
 let S=load();
 function normalize(r){
   if(!r||!Array.isArray(r.decks))r={decks:[]};
@@ -342,27 +342,59 @@ function pickVoice(code){
   return v||voicesFor(code)[0]||null;
 }
 const keepAlive=[];let ttsWarned=false,ttsReason='';
+let speakEpoch=0,primed=false,kaAudio=null,kaUrl=null,lastSpeechEnd=0;
+function silentWavUrl(){
+  if(kaUrl)return kaUrl;
+  const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,t)=>{for(let k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let k=0;k<n;k++)v.setInt16(44+k*2,k%2?2:-2,true);
+  kaUrl=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));return kaUrl;
+}
+function startKeepAlive(){
+  primed=false;
+  if(!S.settings.keepAlive)return;
+  try{
+    if(!kaAudio){kaAudio=new Audio(silentWavUrl());kaAudio.loop=true;kaAudio.setAttribute('playsinline','');kaAudio.volume=1}
+    const p=kaAudio.play();if(p&&p.catch)p.catch(()=>{});
+  }catch(e){}
+}
+function stopKeepAlive(){try{if(kaAudio)kaAudio.pause()}catch(e){}primed=false}
+const keepOn=()=>!!(S.settings.keepAlive&&kaAudio&&!kaAudio.paused);
+function unlockSpeech(){
+  try{if(!hasTTS)return;const u=new SpeechSynthesisUtterance(' ');u.volume=0;keepAlive.push(u);
+    const rm=()=>{const i=keepAlive.indexOf(u);if(i>=0)keepAlive.splice(i,1)};u.onend=rm;u.onerror=rm;speechSynthesis.speak(u)}catch(e){}
+}
 function speak(text,code,rate){
+  const ep=speakEpoch;
   return new Promise(res=>{
     if(!hasTTS){ttsReason='Ta przeglądarka nie obsługuje mowy.';return res(false)}
     if(!text)return res(true);
     let done=false,started=false,t;
     const u=new SpeechSynthesisUtterance(text);keepAlive.push(u);
-    const fin=ok=>{if(done)return;done=true;clearTimeout(t);const i=keepAlive.indexOf(u);if(i>=0)keepAlive.splice(i,1);res(ok)};
-    try{
-      const v=pickVoice(code);
-      if(v){u.voice=v;u.lang=v.lang}else u.lang=code;
-      u.rate=rate;
-      u.onstart=()=>{started=true};
-      u.onend=()=>fin(started||text.length<3);
-      u.onerror=e=>{ttsReason='Błąd lektora: '+((e&&e.error)||'nieznany');fin(false)};
-      t=setTimeout(()=>{if(!started)ttsReason='Lektor nie ruszył.';fin(started)},3500+text.length*300/Math.max(.4,rate));
-      if(speechSynthesis.paused)speechSynthesis.resume();
-      speechSynthesis.speak(u);
-    }catch(e){ttsReason='Błąd lektora.';fin(false)}
+    const fin=ok=>{if(done)return;done=true;clearTimeout(t);lastSpeechEnd=Date.now();const i=keepAlive.indexOf(u);if(i>=0)keepAlive.splice(i,1);res(ok)};
+    (async()=>{
+      try{
+        const lead=S.settings.leadIn|0;
+        const cold=keepOn()?!primed:(Date.now()-lastSpeechEnd>6000);
+        if(lead>0&&cold){await sleep(lead);primed=true}
+        if(ep!==speakEpoch){done=true;return res(false)}
+        const v=pickVoice(code);
+        if(v){u.voice=v;u.lang=v.lang}else u.lang=code;
+        u.rate=rate;
+        u.onstart=()=>{started=true;primed=true};
+        u.onend=()=>fin(started||text.length<3);
+        u.onerror=e=>{ttsReason='Błąd lektora: '+((e&&e.error)||'nieznany');fin(false)};
+        t=setTimeout(()=>{if(!started)ttsReason='Lektor nie ruszył.';fin(started)},3500+text.length*300/Math.max(.4,rate));
+        if(speechSynthesis.paused)speechSynthesis.resume();
+        speechSynthesis.speak(u);
+      }catch(e){ttsReason='Błąd lektora.';fin(false)}
+    })();
   });
 }
 function stopSpeech(){
+  speakEpoch++;
   try{if(hasTTS&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();return true}}catch(e){}
   return false;
 }
@@ -555,14 +587,14 @@ function viewProfile(){
 
 /* ---------- ekran talii ---------- */
 function selectedCards(d){
-  const t=dayNum(),ready=d.cards.filter(isReady);
+  const ready=d.cards.filter(isReady);
   if(ui.picked.size)return ready.filter(c=>ui.picked.has(c.id));
-  return ready.filter(c=>ui.sel.has(lvOf(c))&&(lvOf(c)>=MASTER||c.due<=t));
+  return ready.filter(c=>ui.sel.has(lvOf(c)));
 }
+const defaultSel=d=>new Set(d.cards.filter(isReady).map(lvOf));
 function openDeck(id){
   ui.deckId=id;ui.view='deck';ui.picked=new Set();ui.q='';ui.showAll=false;
-  const d=getDeck(id),t=dayNum();
-  ui.sel=new Set(d.cards.filter(c=>isReady(c)&&isDue(c,t)).map(lvOf));
+  ui.sel=defaultSel(getDeck(id));
   render();
 }
 function cardRows(d){
@@ -614,7 +646,8 @@ function refreshDeckSel(){
 function voiceSelect(code){
   const list=voicesFor(code),cur=pickVoice(code),sv=S.settings.voices[code]||'';
   if(!list.length)return `<div class="sub">Brak zainstalowanych głosów dla języka: ${langName(code)}.</div>`;
-  return `<div class="row"><select data-voice="${code}" aria-label="Lektor ${langName(code)}"><option value=""${sv?'':' selected'}>Automatycznie (najlepszy dostępny)${cur?' · '+esc(cur.name):''}</option>${list.map(v=>`<option value="${esc(v.voiceURI)}"${sv===v.voiceURI?' selected':''}>${qual(v)>=2?'★ ':''}${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select>
+  const weak=cur&&qual(cur)<2?`<div class="opt" style="cursor:default;border-color:var(--pink)"><b style="color:var(--pink)">To głos podstawowy</b><small>Brzmi sztucznie. Pobierz głos Ulepszony lub Premium w ustawieniach iPhone'a (opis niżej) i wybierz go z listy z gwiazdką.</small></div>`:'';
+  return weak+`<div class="row"><select data-voice="${code}" aria-label="Lektor ${langName(code)}"><option value=""${sv?'':' selected'}>Automatycznie (najlepszy dostępny)${cur?' · '+esc(cur.name):''}</option>${list.map(v=>`<option value="${esc(v.voiceURI)}"${sv===v.voiceURI?' selected':''}>${qual(v)>=2?'★ ':''}${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select>
     <button type="button" class="circ" style="width:48px;height:48px" data-act="testVoice" data-lang="${code}" aria-label="Posłuchaj">${I.spk}</button></div>`;
 }
 const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-act="set" data-k="${k}" data-v="${v}" class="${String(S.settings[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
@@ -630,6 +663,10 @@ function viewSettings(){
     ${langs.map(c=>`<div class="set"><div class="sub" style="font-weight:600">${langName(c)}</div>${voiceSelect(c)}</div>`).join('')}
     <div class="sub">Znalezione głosy: ${VOICES.length}. Gwiazdka oznacza głos ulepszony lub Premium, brzmiący najbardziej naturalnie.</div>
     <div class="opt" style="cursor:default"><b>Jak mieć bardziej naturalny głos</b><small>Na iPhonie otwórz Ustawienia › Dostępność › Treść mówiona › Głosy, wybierz język i pobierz głos z dopiskiem Ulepszony lub Premium (np. dla angielskiego Ava lub Zoe). Zamknij aplikację, otwórz ją ponownie i wybierz ten głos powyżej.</small></div></section>
+  <section class="tile set"><h3>Dźwięk przez Bluetooth</h3>
+    <div class="sub">Jeśli w samochodzie ucina początek słowa: włącz podtrzymanie łącza i wydłuż opóźnienie przed pierwszym słowem.</div>
+    ${seg('keepAlive',[[1,'Podtrzymanie włączone'],[0,'Wyłączone']])}
+    <label class="f">Opóźnienie przed pierwszym słowem <span class="val" id="v-leadIn">${Math.round(s.leadIn)} ms</span><input type="range" min="0" max="2000" step="100" value="${s.leadIn}" data-range="leadIn"></label></section>
   <section class="tile set"><h3>Odstęp na wypowiedzenie</h3>
     ${seg('gapMode',[['auto','Automatyczny'],['manual','Ręczny']])}
     ${s.gapMode==='auto'
@@ -814,7 +851,7 @@ function act(a,d,el){
     case 'cancelTr':cancelTr=true;break;
     case 'closeSheet':closeSheet();break;
     case 'set':{S.settings[d.k]=isNaN(+d.v)?d.v:+d.v;save();if(d.k==='theme')applyTheme();render();break}
-    case 'testVoice':{const c=d.lang;stopSpeech();ttsReason='';speak({pl:'Cześć, tak brzmi ten lektor.',en:'Hello, this is how I sound.',de:'Hallo, so klinge ich.',es:'Hola, así sueno yo.',fr:'Bonjour, voici ma voix.',it:'Ciao, questa è la mia voce.'}[c]||'Hello',c,c==='pl'?S.settings.rateNative:S.settings.rate).then(ok=>{if(!ok)toast((ttsReason||'Brak dźwięku')+' Sprawdź tryb cichy i głośność.')});break}
+    case 'testVoice':{const c=d.lang;stopSpeech();ttsReason='';unlockSpeech();startKeepAlive();speak({pl:'Cześć, tak brzmi ten lektor.',en:'Hello, this is how I sound.',de:'Hallo, so klinge ich.',es:'Hola, así sueno yo.',fr:'Bonjour, voici ma voix.',it:'Ciao, questa è la mia voce.'}[c]||'Hello',c,c==='pl'?S.settings.rateNative:S.settings.rate).then(ok=>{setTimeout(stopKeepAlive,1200);if(!ok)toast((ttsReason||'Brak dźwięku')+' Sprawdź tryb cichy i głośność.')});break}
     case 'impSet':ui.imp[d.k]=d.v;render();reparse();break;
     case 'impPaste':navigator.clipboard.readText().then(t=>{if(!t)return toast('Schowek jest pusty');ui.imp.text=t;const ta=$('#impText');if(ta)ta.value=t;reparse()}).catch(()=>toast('Wklej tekst ręcznie w pole powyżej'));break;
     case 'impSample':{ui.imp.text=SAMPLE_TEXT;const ta=$('#impText');if(ta)ta.value=SAMPLE_TEXT;reparse();break}
@@ -845,7 +882,7 @@ function onInput(e){
     ui.q=t.value;const cl=$('#cardList'),d=getDeck(ui.deckId);if(cl&&d)cl.innerHTML=cardRows(d);
   }else if(t.dataset.range){
     const k=t.dataset.range,v=parseFloat(t.value);S.settings[k]=v;save();
-    const lab=$('#v-'+k);if(lab)lab.textContent=k==='gapMul'?v.toFixed(2)+'×':k==='gapManual'?v+' s':v.toFixed(2);
+    const lab=$('#v-'+k);if(lab)lab.textContent=k==='gapMul'?v.toFixed(2)+'×':k==='gapManual'?v+' s':k==='leadIn'?Math.round(v)+' ms':v.toFixed(2);
     const ex=$('#gapEx');if(ex)ex.innerHTML=gapExamples();
   }else if(t.dataset.voice!==undefined&&t.tagName==='SELECT'){S.settings.voices[t.dataset.voice]=t.value;save()}
   else if(t.dataset.name){S.settings.name=t.value;save()}
@@ -884,10 +921,9 @@ function startSession(mode,deckId,opts){
     }else items=shuffle(items).slice(0,Math.max(30,S.settings.sessionSize));
   }
   if(!items.length)return toast(mode==='review'?'Na dziś nie ma powtórek':'Brak gotowych fiszek');
-  const practice=mode==='review'&&items.every(x=>!isDue(x.c,t));
-  ses={mode,practice,queue:items.map(x=>({did:x.d.id,cid:x.c.id,retry:false})),i:0,ok:0,bad:0,back:{view:ui.view,tab:ui.tab,deckId:ui.deckId}};
+  ses={mode,practice:false,total:items.length,done:0,ok:0,bad:0,queue:items.map(x=>({did:x.d.id,cid:x.c.id,retry:false})),i:0,back:{view:ui.view,tab:ui.tab,deckId:ui.deckId}};
   ui.view='session';paused=false;skipWait=false;ttsWarned=false;ttsReason='';
-  drawSession();lockScreen();playCurrent();
+  unlockSpeech();startKeepAlive();drawSession();lockScreen();playCurrent();
 }
 function drawSession(){
   const top=`<div class="ses-top"><button type="button" class="x" id="sX" aria-label="Zakończ">${I.x}</button><div class="bar"><i id="sProg"></i></div><span class="sub" id="sCount" style="font-weight:600;min-width:3.2em;text-align:right"></span></div>`;
@@ -981,10 +1017,10 @@ function bindSwipe(){
   sw.addEventListener('pointercancel',()=>{drag=false;sw.style.transition='transform .25s';sw.style.transform='';stamps(0)});
 }
 function endSession(finished){
-  runId++;stopSpeech();unlockScreen();
+  runId++;stopSpeech();stopKeepAlive();unlockScreen();
   const was=ses;ses=null;
   if(was){ui.view=was.back.view==='session'?'main':was.back.view;ui.tab=was.back.tab;ui.deckId=was.back.deckId;
-    if(ui.view==='deck'&&getDeck(ui.deckId)){const d=getDeck(ui.deckId),t=dayNum();ui.picked=new Set();ui.sel=new Set(d.cards.filter(c=>isReady(c)&&isDue(c,t)).map(lvOf))}
+    if(ui.view==='deck'&&getDeck(ui.deckId)){const d=getDeck(ui.deckId);ui.picked=new Set();ui.sel=defaultSel(d)}
     else if(ui.view==='deck')ui.view='main'}
   else ui.view='main';
   render();
@@ -1028,8 +1064,8 @@ async function playCurrent(){
   const fwd=s.direction==='mix'?Math.random()<.5:s.direction==='fwd';
   ses.fwd=fwd;ses.card=c;ses.lang=lang;
   $('.ses').style.setProperty('--dc',dcol(d));
-  $('#sProg').style.width=(ses.i/ses.queue.length*100)+'%';
-  $('#sCount').textContent=(ses.i+1)+'/'+ses.queue.length;
+  $('#sProg').style.width=((ses.mode==='review'?ses.done/ses.total:ses.i/ses.queue.length)*100)+'%';
+  $('#sCount').textContent=ses.mode==='review'?ses.done+'/'+ses.total:(ses.i+1)+'/'+ses.queue.length;
   if(ses.mode==='review')return showReviewCard(id,c,d,fwd);
   $('#sChip').textContent=fwd?langName(lang)+' → polski':'polski → '+langName(lang).toLowerCase();
   $('#sLv').textContent=lvOf(c)>=MASTER?'opanowana':lvOf(c)+' lv';
@@ -1072,12 +1108,14 @@ function replay(){
 }
 function gradeCur(ok){
   const k=cur();if(!k)return;
-  const {q,c}=k;
+  const {q,c}=k,t=dayNum();
   if(!q.retry){
-    if(!ses.practice)gradeCard(c,ok);
-    if(ok)ses.ok++;else{ses.bad++;ses.queue.push({did:q.did,cid:q.cid,retry:true})}
+    /* pierwsza próba w sesji decyduje o poziomie; powtórki go nie zmieniają */
+    if(ok){if(isDue(c,t))gradeCard(c,true);else c.seen=(c.seen||0)+1;ses.ok++}
+    else{gradeCard(c,false);ses.bad++}
     markStudy(1);
-  }
+  }else if(ok)c.miss=false;
+  if(ok)ses.done++;else ses.queue.push({did:q.did,cid:q.cid,retry:true});
   save();next();
 }
 function next(){
@@ -1086,11 +1124,11 @@ function next(){
   playCurrent();
 }
 function finish(){
-  runId++;stopSpeech();unlockScreen();
+  runId++;stopSpeech();stopKeepAlive();unlockScreen();
   const r=ses;if(r.mode==='auto')markStudy(r.queue.length);
   root.innerHTML=`<div class="ses"><div class="ses-mid done" style="align-items:center">${I.cup}
     <h1>Lekcja ukończona!</h1>
-    ${r.mode==='review'?`<div class="stat"><div class="tile"><b style="color:var(--accent)">${r.ok}</b><span class="sub">umiem</span></div><div class="tile"><b style="color:var(--pink)">${r.bad}</b><span class="sub">do powtórki</span></div></div>`
+    ${r.mode==='review'?`<div class="stat"><div class="tile"><b style="color:var(--accent)">${r.ok}</b><span class="sub">umiem od razu</span></div><div class="tile"><b style="color:var(--pink)">${r.bad}</b><span class="sub">wymagały powtórki</span></div></div>`
     :`<div class="muted">Przesłuchane fiszki: ${r.queue.length}</div>`}
     <div class="streak">${I.flame}<span>${streakNow()} dni z rzędu</span></div></div>
     <div class="ses-bot"><button type="button" class="btn" id="sDone">Dalej</button></div></div>`;
