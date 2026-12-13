@@ -1194,6 +1194,14 @@
           <input type="range" id="rng-tts-delay" min="0" max="2000" step="50" class="mt-8">
           <div class="xs muted mt-8">Pauza przed każdą wypowiedzią, aby w aucie przez Bluetooth iOS nie ucinał początku słowa.</div>
         </div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;">
+          <div class="small bold" style="margin-bottom:8px;">Podtrzymuj Bluetooth w aucie</div>
+          <div class="segmented" id="seg-bt-keepalive">
+            <button data-val="on">Włączone</button>
+            <button data-val="off">Wyłączone</button>
+          </div>
+          <div class="xs muted mt-8">Utrzymuje aktywny, niesłyszalny kanał audio podczas nauki, dzięki czemu radio samochodowe nie usypia głośnika i nie urywa pierwszej sylaby.</div>
+        </div>
 
         <div style="border-top:1px solid var(--border);padding-top:12px;">
           <div class="small bold" style="margin-bottom:8px;">Odstęp na samodzielne powtórzenie</div>
@@ -1599,6 +1607,7 @@
           gapMultiplier: 1.0,
           gapManualSec: 3.5,
           ttsDelayMs: 700,
+          btKeepAlive: true,
           voices: { PL: '', EN: '', DE: '', ES: '', FR: '', IT: '' }
         },
         decks: [
@@ -1731,14 +1740,13 @@
     }
 
     function pickVoice(langCode) {
+      const savedUri = state.settings.voices[langCode] || '';
+      // Empty string = Domyślny iOS (do NOT set u.voice, only u.lang)
+      if (!savedUri) return null;
       const list = getVoicesForLang(langCode);
       if (!list.length) return null;
-      const savedUri = state.settings.voices[langCode];
-      if (savedUri) {
-        const found = list.find((v) => v.voiceURI === savedUri || v.name === savedUri);
-        if (found) return found;
-      }
-      return list[0];
+      if (savedUri === '__auto__') return list[0];
+      return list.find((v) => v.voiceURI === savedUri || v.name === savedUri) || null;
     }
 
     // iOS unlock: MUST be called synchronously inside a user tap/click handler
@@ -1755,6 +1763,49 @@
         };
         synth.speak(u);
         ttsUnlocked = true;
+      } catch (e) {}
+    }
+
+    // Bluetooth Keep-Alive (Web Audio API: inaudible low-level signal keeps car BT channel awake)
+    let btAudioCtx = null;
+    let btOsc = null;
+    let btGain = null;
+
+    function startBtKeepAlive() {
+      if (!state.settings.btKeepAlive) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!btAudioCtx) btAudioCtx = new AudioCtx();
+        if (btAudioCtx.state === 'suspended') btAudioCtx.resume().catch(() => {});
+        if (btOsc) return;
+        const osc = btAudioCtx.createOscillator();
+        const gain = btAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 20;
+        gain.gain.value = 0.0005;
+        osc.connect(gain);
+        gain.connect(btAudioCtx.destination);
+        osc.start();
+        btOsc = osc;
+        btGain = gain;
+      } catch (e) {}
+    }
+
+    function stopBtKeepAlive() {
+      try {
+        if (btOsc) {
+          btOsc.stop();
+          btOsc.disconnect();
+          btOsc = null;
+        }
+        if (btGain) {
+          btGain.disconnect();
+          btGain = null;
+        }
+        if (btAudioCtx && btAudioCtx.state === 'running') {
+          btAudioCtx.suspend().catch(() => {});
+        }
       } catch (e) {}
     }
 
@@ -2236,6 +2287,7 @@
       $('study-active-area').style.display = 'flex';
       $('study-summary-area').style.display = 'none';
       $('view-study').classList.add('active');
+      startBtKeepAlive();
 
       renderCurrentStudyCard();
     }
@@ -2442,6 +2494,7 @@
 
     function closeStudySession() {
       stopTTS();
+      stopBtKeepAlive();
       studySession.active = false;
       $('view-study').classList.remove('active');
       if (currentTab === 'deck') renderDeckDetail();
@@ -2501,6 +2554,7 @@
       updateListenPlayBtn();
       $('view-listen').classList.add('active');
       acquireWakeLock();
+      startBtKeepAlive();
       playListenIndex(0);
     }
 
@@ -2574,9 +2628,11 @@
       updateListenPlayBtn();
       if (listenSession.paused) {
         stopTTS();
+        stopBtKeepAlive();
         clearListenGapBar();
         $('listen-phase-label').textContent = 'Wstrzymano';
       } else {
+        startBtKeepAlive();
         playListenIndex(listenSession.index);
       }
     });
@@ -2597,6 +2653,7 @@
 
     $('btn-listen-close').addEventListener('click', () => {
       stopTTS();
+      stopBtKeepAlive();
       clearListenGapBar();
       releaseWakeLock();
       listenSession.active = false;
@@ -2684,7 +2741,8 @@
         const saved = state.settings.voices[code] || '';
         const autoBest = voices[0] ? voices[0].name : 'domyślny systemu';
         const options = [
-          `<option value="">Auto (${escapeHtml(autoBest)})</option>`,
+          `<option value="" ${saved === '' ? 'selected' : ''}>Domyślny iOS (ustawienia telefonu)</option>`,
+          `<option value="__auto__" ${saved === '__auto__' ? 'selected' : ''}>Auto z listy (${escapeHtml(autoBest)})</option>`,
           ...voices.map((v) => {
             const sel = v.voiceURI === saved ? 'selected' : '';
             const tag = /premium/i.test(v.name) ? ' ★Premium' : (/(enhanced|ulepszon|siri)/i.test(v.name) ? ' ★Ulepszony' : '');
@@ -2724,6 +2782,7 @@
       setSegmentedActive('seg-direction', state.settings.direction || 'foreign-pl');
       setSegmentedActive('seg-reps', String(state.settings.repetitions || 1));
       setSegmentedActive('seg-gap-mode', state.settings.gapMode || 'auto');
+      setSegmentedActive('seg-bt-keepalive', state.settings.btKeepAlive ? 'on' : 'off');
 
       $('rng-foreign-rate').value = state.settings.foreignRate;
       $('val-foreign-rate').textContent = `${Number(state.settings.foreignRate).toFixed(2)}×`;
@@ -2765,6 +2824,11 @@
       state.settings.gapMode = val;
       saveState();
       renderSettings();
+    });
+    bindSegmented('seg-bt-keepalive', (val) => {
+      state.settings.btKeepAlive = (val === 'on');
+      if (!state.settings.btKeepAlive) stopBtKeepAlive();
+      saveState();
     });
 
     $('rng-foreign-rate').addEventListener('input', (e) => {
