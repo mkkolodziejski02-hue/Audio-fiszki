@@ -247,7 +247,7 @@ const ring=(pct,color,size)=>{const r=18,c=2*Math.PI*r;return `<svg class="ring"
 
 /* ---------- stan i zapis ---------- */
 const LS='fiszki-audio-v1';
-const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{},theme:'auto',name:'Mateusz',keepAlive:1,leadIn:700};
+const DEF={gapMode:'auto',gapMul:1,gapManual:4,rate:0.9,rateNative:1,repeats:1,direction:'fwd',sessionSize:20,goal:20,voices:{},theme:'auto',name:'Mateusz',keepAlive:1,leadIn:700,engine:'sys'};
 let S=load();
 function normalize(r){
   if(!r||!Array.isArray(r.decks))r={decks:[]};
@@ -354,7 +354,7 @@ function silentWavUrl(){
 }
 function startKeepAlive(){
   primed=false;
-  if(!S.settings.keepAlive)return;
+  if(!S.settings.keepAlive||S.settings.engine==='web')return;
   try{
     if(!kaAudio){kaAudio=new Audio(silentWavUrl());kaAudio.loop=true;kaAudio.setAttribute('playsinline','');kaAudio.volume=1}
     const p=kaAudio.play();if(p&&p.catch)p.catch(()=>{});
@@ -363,10 +363,11 @@ function startKeepAlive(){
 function stopKeepAlive(){try{if(kaAudio)kaAudio.pause()}catch(e){}primed=false}
 const keepOn=()=>!!(S.settings.keepAlive&&kaAudio&&!kaAudio.paused);
 function unlockSpeech(){
+  try{if(S.settings.engine==='web'){if(!ttsAudio)ttsAudio=new Audio();ttsAudio.src=silentWavUrl();const q=ttsAudio.play();if(q&&q.catch)q.catch(()=>{})}}catch(e){}
   try{if(!hasTTS)return;const u=new SpeechSynthesisUtterance(' ');u.volume=0;keepAlive.push(u);
     const rm=()=>{const i=keepAlive.indexOf(u);if(i>=0)keepAlive.splice(i,1)};u.onend=rm;u.onerror=rm;speechSynthesis.speak(u)}catch(e){}
 }
-function speak(text,code,rate){
+function sysSpeak(text,code,rate){
   const ep=speakEpoch;
   return new Promise(res=>{
     if(!hasTTS){ttsReason='Ta przeglądarka nie obsługuje mowy.';return res(false)}
@@ -377,7 +378,7 @@ function speak(text,code,rate){
     (async()=>{
       try{
         const lead=S.settings.leadIn|0;
-        const cold=keepOn()?!primed:(Date.now()-lastSpeechEnd>6000);
+        const cold=Date.now()-lastSpeechEnd>800||(keepOn()&&!primed);
         if(lead>0&&cold){await sleep(lead);primed=true}
         if(ep!==speakEpoch){done=true;return res(false)}
         const v=pickVoice(code);
@@ -393,8 +394,35 @@ function speak(text,code,rate){
     })();
   });
 }
+let ttsAudio=null,webRes=null,webWarned=false;
+function webSpeak(text,code,rate){
+  return new Promise(res=>{
+    if(!text)return res(true);
+    const ep=speakEpoch;let done=false,t;
+    const fin=ok=>{if(done)return;done=true;clearTimeout(t);webRes=null;lastSpeechEnd=Date.now();res(ok)};
+    webRes=fin;
+    try{
+      if(!ttsAudio)ttsAudio=new Audio();
+      const a=ttsAudio;a.onended=()=>fin(true);
+      a.onerror=()=>{if(done)return;done=true;clearTimeout(t);webRes=null;
+        if(!webWarned){webWarned=true;toast('Głos online nie odpowiada. Używam głosu systemowego.')}
+        sysSpeak(text,code,rate).then(res)};
+      a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+encodeURIComponent(code)+'&q='+encodeURIComponent(text.slice(0,190));
+      try{a.preservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+      a.defaultPlaybackRate=a.playbackRate=Math.max(.6,Math.min(1.4,rate/0.9));
+      t=setTimeout(()=>{if(!done){try{a.pause()}catch(e){}a.onerror()}},9000+text.length*250);
+      const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(!done&&ep===speakEpoch)a.onerror()});
+    }catch(e){fin(false)}
+  });
+}
+function speak(text,code,rate){
+  if(S.settings.engine==='web'&&navigator.onLine!==false)return webSpeak(text,code,rate);
+  return sysSpeak(text,code,rate);
+}
 function stopSpeech(){
   speakEpoch++;
+  try{if(ttsAudio)ttsAudio.pause()}catch(e){}
+  if(webRes)webRes(false);
   try{if(hasTTS&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();return true}}catch(e){}
   return false;
 }
@@ -658,6 +686,9 @@ function viewSettings(){
   return `<h1>Ustawienia</h1>
   <section class="tile set"><h3>Wygląd</h3>${seg('theme',[['auto','Auto'],['dark','Ciemny'],['light','Jasny']])}
     <label class="f">Twoje imię<input type="text" id="nameBox" data-name="1" value="${esc(s.name)}" placeholder="np. Mateusz" autocomplete="off"></label></section>
+  <section class="tile set"><h3>Silnik głosu</h3>
+    ${seg('engine',[['sys','Systemowy (offline)'],['web','Google (online)']])}
+    <div class="sub">${s.engine==='web'?'Głos pobierany z internetu i odtwarzany jak muzyka, więc przez Bluetooth w aucie nie powinien się urywać. Wymaga internetu. Wybór lektora poniżej nie działa w tym trybie.':'Głosy zainstalowane w iPhonie. Działają offline, ale przez Bluetooth mogą ucinać początek.'}</div></section>
   <section class="tile set"><h3>Lektorzy</h3>
     ${hasTTS&&VOICES.length?'':`<div class="sub">Nie widzę głosów systemowych. Na iPhonie dodasz je w Ustawienia › Dostępność › Treść mówiona › Głosy.</div>`}
     ${langs.map(c=>`<div class="set"><div class="sub" style="font-weight:600">${langName(c)}</div>${voiceSelect(c)}</div>`).join('')}
