@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fiszki-audio-cache-v2';
+const CACHE_NAME = 'fiszki-audio-cache-v3';
 const ASSETS = [
   './',
   './index.html',

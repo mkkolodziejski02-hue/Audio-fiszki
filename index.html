@@ -728,6 +728,8 @@
       color: var(--accent);
       line-height: 1.15;
       word-break: break-word;
+      min-height: 54px;
+      transition: opacity 0.22s ease;
     }
     .listen-polish {
       font-size: clamp(20px, 5.5vw, 26px);
@@ -736,6 +738,11 @@
       opacity: 0.92;
       word-break: break-word;
       min-height: 36px;
+      transition: opacity 0.22s ease;
+    }
+    .listen-hidden {
+      opacity: 0 !important;
+      visibility: hidden;
     }
     [data-theme="light"] .listen-polish {
       color: var(--text);
@@ -1351,11 +1358,11 @@
       </div>
 
       <div class="listen-card">
-        <div class="listen-status" id="listen-phase-label">Czytanie słowa...</div>
+        <div class="listen-status" id="listen-phase-label" style="order:0;">Czytanie słowa...</div>
         <div class="listen-foreign" id="listen-foreign-word">...</div>
         <div class="listen-polish" id="listen-polish-word">...</div>
 
-        <div class="gap-bar-wrap">
+        <div class="gap-bar-wrap" style="order:3;">
           <div class="gap-bar-track">
             <div class="gap-bar-fill" id="listen-gap-fill"></div>
           </div>
@@ -2572,8 +2579,6 @@
       const ep = ttsEpoch;
 
       $('listen-progress-text').textContent = `${idx + 1} / ${listenSession.items.length}`;
-      $('listen-foreign-word').textContent = item.card.foreign;
-      $('listen-polish-word').textContent = item.card.polish || '—';
 
       const dir = state.settings.direction || 'foreign-pl';
       const firstForeign = dir === 'foreign-pl' ? true : (dir === 'pl-foreign' ? false : Math.random() < 0.5);
@@ -2582,7 +2587,25 @@
       const secondText = firstForeign ? (item.card.polish || '') : item.card.foreign;
       const secondLang = firstForeign ? 'PL' : item.deck.lang;
 
-      // 1. Read first word
+      const elForeign = $('listen-foreign-word');
+      const elPolish = $('listen-polish-word');
+      elForeign.textContent = item.card.foreign;
+      elPolish.textContent = item.card.polish || '—';
+
+      // Show ONLY the prompt word first; keep the answer hidden until the gap ends
+      if (firstForeign) {
+        elForeign.style.order = '1';
+        elPolish.style.order = '2';
+        elForeign.classList.remove('listen-hidden');
+        elPolish.classList.add('listen-hidden');
+      } else {
+        elPolish.style.order = '1';
+        elForeign.style.order = '2';
+        elPolish.classList.remove('listen-hidden');
+        elForeign.classList.add('listen-hidden');
+      }
+
+      // 1. Read first word (prompt)
       $('listen-phase-label').textContent = firstForeign
         ? `Lektor (${item.deck.lang})`
         : 'Lektor (PL)';
@@ -2608,11 +2631,13 @@
       clearListenGapBar();
       if (!okGap || !listenSession.active || listenSession.paused) return;
 
-      // 3. Read translation
+      // 3. Reveal answer and read it
+      elForeign.classList.remove('listen-hidden');
+      elPolish.classList.remove('listen-hidden');
       $('listen-phase-label').textContent = secondLang === 'PL'
         ? 'Tłumaczenie (PL)'
         : `Słowo (${secondLang})`;
-      $('listen-gap-text').textContent = 'Tłumaczenie...';
+      $('listen-gap-text').textContent = 'Odpowiedź...';
       await speakTextWithReps(secondText, secondLang, secondLang === 'PL' ? 1 : (state.settings.repetitions || 1), ep);
       if (ep !== ttsEpoch || !listenSession.active || listenSession.paused) return;
 
